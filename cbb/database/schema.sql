@@ -128,3 +128,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
     payload_hash VARCHAR,
     status VARCHAR
 );
+
+CREATE TABLE IF NOT EXISTS chronos_forecasts (
+    forecast_id VARCHAR PRIMARY KEY,
+    entity_type VARCHAR NOT NULL,
+    entity_id VARCHAR NOT NULL,
+    season VARCHAR DEFAULT '2026-2027',
+    metric VARCHAR NOT NULL,
+    horizon_step INTEGER NOT NULL,
+    target_date DATE,
+    p10 DOUBLE,
+    p50 DOUBLE,
+    p90 DOUBLE,
+    model_id VARCHAR NOT NULL,
+    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
