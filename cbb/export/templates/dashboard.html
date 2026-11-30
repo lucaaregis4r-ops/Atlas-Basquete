@@ -1706,6 +1706,12 @@ __ATLAS_DATA_JSON__
       let teams = [...ATLAS.teams];
       let players = [...ATLAS.players];
 
+      // Helper: match competition with prefix fallback (handles nbb-2024 → nbb, cbi-sub19-2025 → cbi-sub19, etc.)
+      function matchComp(compId, selected) {
+        if (!compId) return false;
+        return compId === selected || compId.startsWith(selected + '-') || compId.startsWith(selected + '_');
+      }
+
       // 1. Filter by Season
       if (selectedSeason !== "ALL") {
         teams = teams.filter(t => t.season_id === selectedSeason || (t.season && t.season.includes(selectedSeason.substring(0, 4))));
@@ -1714,10 +1720,17 @@ __ATLAS_DATA_JSON__
 
       // 2. Filter by Competition
       if (selectedCompetition !== "ALL") {
-        teams = teams.filter(t => t.competition_id === selectedCompetition || t.base_competition_id === selectedCompetition);
-        players = players.filter(p => p.competition_id === selectedCompetition || p.base_competition_id === selectedCompetition);
-        const compObj = ATLAS.competitions.find(c => c.id === selectedCompetition || c.base_id === selectedCompetition);
-        document.getElementById("comp-title-label").textContent = compObj ? compObj.name : selectedCompetition;
+        teams = teams.filter(t =>
+          matchComp(t.base_competition_id, selectedCompetition) ||
+          matchComp(t.competition_id, selectedCompetition)
+        );
+        players = players.filter(p =>
+          matchComp(p.base_competition_id, selectedCompetition) ||
+          matchComp(p.competition_id, selectedCompetition)
+        );
+        // Try to find a friendly label from the competition options in the select
+        const opt = document.querySelector(`#competition-select option[value="${selectedCompetition}"]`);
+        document.getElementById("comp-title-label").textContent = opt ? opt.textContent : selectedCompetition;
       } else {
         const sLabel = selectedSeason === "ALL" ? "Todas as Temporadas" : selectedSeason;
         document.getElementById("comp-title-label").textContent = `Todas as Competições • ${sLabel}`;
@@ -2937,7 +2950,10 @@ __ATLAS_DATA_JSON__
         baseList = baseList.filter(p => p.season_id === selectedSeason || (p.season && p.season.includes(selectedSeason.substring(0, 4))));
       }
       if (selectedCompetition !== "ALL") {
-        baseList = baseList.filter(p => p.competition_id === selectedCompetition || p.base_competition_id === selectedCompetition);
+        baseList = baseList.filter(p =>
+          (p.base_competition_id && (p.base_competition_id === selectedCompetition || p.base_competition_id.startsWith(selectedCompetition + '-') || p.base_competition_id.startsWith(selectedCompetition + '_'))) ||
+          (p.competition_id && (p.competition_id === selectedCompetition || p.competition_id.startsWith(selectedCompetition + '-') || p.competition_id.startsWith(selectedCompetition + '_')))
+        );
       }
 
       currentPlayers = baseList.filter(p => {
