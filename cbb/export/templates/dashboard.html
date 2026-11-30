@@ -160,21 +160,45 @@
       .season-desc-note { display: none; }
     }
 
-    /* Competition Filter Bar */
+    /* Unified Filter Bar (Temporada + Competição) */
     .comp-bar {
       background: #090c12;
       border-bottom: 1px solid var(--border-subtle);
-      padding: 8px 24px;
+      padding: 10px 24px;
     }
     .comp-bar-inner {
       max-width: 1440px;
       margin: 0 auto;
       display: flex;
       align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      white-space: nowrap;
+      flex-wrap: wrap;
+      gap: 14px;
     }
+    .filter-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .filter-control-label {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .top-select {
+      background: #111827;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .top-select:hover { border-color: #38bdf8; }
     .comp-pill {
       background: transparent;
       border: 1px solid var(--border);
@@ -194,7 +218,7 @@
       font-weight: 600;
     }
 
-    /* Navigation Bar */
+    /* Navigation Bar (single-row clean tabs) */
     nav.subnav {
       background-color: var(--bg-canvas);
       border-bottom: 1px solid var(--border);
@@ -203,26 +227,37 @@
       max-width: 1440px;
       margin: 0 auto;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
       padding: 0 24px;
-      gap: 4px;
+      gap: 2px;
     }
+    .subnav-inner::-webkit-scrollbar { display: none; }
     .nav-btn {
+      flex: none;
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 12px 16px;
+      padding: 12px 13px;
       font-size: 13px;
       font-weight: 500;
+      white-space: nowrap;
       cursor: pointer;
       border-bottom: 2px solid transparent;
-      transition: all 0.15s ease;
+      transition: color 0.15s ease, border-color 0.15s ease;
     }
     .nav-btn:hover { color: var(--text-main); }
     .nav-btn.active {
       color: var(--text-main);
       border-bottom-color: var(--terracotta);
       font-weight: 600;
+    }
+    .nav-btn.nav-highlight {
+      color: #fca5a5;
+    }
+    .nav-btn.nav-highlight.active {
+      color: #fff;
     }
 
     /* Main Container */
@@ -820,52 +855,50 @@
     </div>
   </header>
 
-  <!-- Season Selector Bar -->
-  <div class="season-bar">
-    <div class="season-bar-inner">
-      <div class="season-label-group">
-        <span class="season-icon">📅</span>
-        <span class="season-label-text">Temporada:</span>
-      </div>
-      <div class="season-pills" id="season-pills">
-        <button class="season-pill active" onclick="setSeason('2026-2027')">⚡ 2026–2027 (Atual)</button>
-        <button class="season-pill" onclick="setSeason('2025-2026')">2025–2026 (Transição)</button>
-        <button class="season-pill" onclick="setSeason('2024-2025')">🏆 2024–2025 (Tricampeonato Franca)</button>
-        <button class="season-pill" onclick="setSeason('ALL')">🌐 Todas as Temporadas</button>
-      </div>
+  <!-- Unified Filter Bar (Temporada + Competição) -->
+  <div class="comp-bar">
+    <div class="comp-bar-inner">
+      <label class="filter-control">
+        <span class="filter-control-label">📅 Temporada</span>
+        <select id="season-select" class="top-select" onchange="setSeason(this.value)">
+          <option value="2026-2027" selected>⚡ 2026–2027 (Atual)</option>
+          <option value="2025-2026">2025–2026 (Transição)</option>
+          <option value="2024-2025">🏆 2024–2025 (Tricampeonato Franca)</option>
+          <option value="ALL">🌐 Todas as Temporadas</option>
+        </select>
+      </label>
+      <label class="filter-control">
+        <span class="filter-control-label">🏆 Competição</span>
+        <select id="competition-select" class="top-select" onchange="setCompetition(this.value)">
+          <option value="ALL" selected>Todas as Competições (Geral CBB)</option>
+          <option value="nbb">NBB Caixa & Copa Super 8</option>
+          <option value="cbi-sub19">CBI Sub-19 (CBB / CBC)</option>
+          <option value="cbi-sub17">CBI Sub-17 (Paulistano Invicto & IMF)</option>
+          <option value="cbi-sub15">CBI Super 15 (Sub-15 Base)</option>
+          <option value="ldb-sub22">LDB Sub-22 (Desenvolvimento)</option>
+          <option value="brasileirao-cbb">Brasileirão CBB Adulto</option>
+        </select>
+      </label>
       <div class="season-desc-note" id="season-current-desc">
         Temporada vigente: renovação tática, consolidação da base da LDB e alto ritmo.
       </div>
     </div>
   </div>
 
-  <!-- Competition Filter Bar -->
-  <div class="comp-bar">
-    <div class="comp-bar-inner" id="competition-pills">
-      <button class="comp-pill active" onclick="setCompetition('ALL')">Todas as Competições (Geral CBB)</button>
-      <button class="comp-pill" onclick="setCompetition('nbb')">NBB Caixa & Copa Super 8</button>
-      <button class="comp-pill" onclick="setCompetition('cbi-sub19')">CBI Sub-19 (CBB / CBC)</button>
-      <button class="comp-pill" onclick="setCompetition('cbi-sub17')">CBI Sub-17 (Paulistano Invicto & IMF)</button>
-      <button class="comp-pill" onclick="setCompetition('cbi-sub15')">CBI Super 15 (Sub-15 Base)</button>
-      <button class="comp-pill" onclick="setCompetition('ldb-sub22')">LDB Sub-22 (Desenvolvimento)</button>
-      <button class="comp-pill" onclick="setCompetition('brasileirao-cbb')">Brasileirão CBB Adulto</button>
-    </div>
-  </div>
-
   <!-- Navigation -->
-  <nav class="subnav">
+  <nav class="subnav" aria-label="Seções do Atlas">
     <div class="subnav-inner">
-      <button class="nav-btn active" onclick="switchTab('visao-geral')">Visão Geral & Four Factors</button>
-      <button class="nav-btn" onclick="switchTab('quadra')">Quadra & Shot Charts (mplbasketball)</button>
-      <button class="nav-btn" onclick="switchTab('equipes')">Equipes & Estatísticas Aprofundadas</button>
-      <button class="nav-btn" onclick="switchTab('season-history')">📈 Evolução por Temporada</button>
-      <button class="nav-btn" onclick="switchTab('markov')">Cadeias de Markov (EPV)</button>
-      <button class="nav-btn" onclick="switchTab('confrontos')">Confrontos H2H</button>
-      <button class="nav-btn" onclick="switchTab('partidas')">Partidas & Win Probability</button>
-      <button class="nav-btn" onclick="switchTab('atletas')">Atletas & Rankings</button>
-      <button class="nav-btn" onclick="switchTab('forecasts')">🔮 Previsões (Chronos-2)</button>
-      <button class="nav-btn" onclick="switchTab('lendas')">Lendas CBB</button>
-      <button class="nav-btn" onclick="switchTab('metodologia')">Metodologia & Literatura</button>
+      <button type="button" class="nav-btn active" onclick="switchTab('visao-geral')">Visão Geral</button>
+      <button type="button" class="nav-btn nav-highlight" onclick="switchTab('forecasts')">🔮 Previsões (Chronos-2)</button>
+      <button type="button" class="nav-btn" onclick="switchTab('quadra')">Quadra & Arremessos</button>
+      <button type="button" class="nav-btn" onclick="switchTab('equipes')">Equipes</button>
+      <button type="button" class="nav-btn" onclick="switchTab('season-history')">📈 Evolução</button>
+      <button type="button" class="nav-btn" onclick="switchTab('markov')">Markov (EPV)</button>
+      <button type="button" class="nav-btn" onclick="switchTab('confrontos')">Confrontos H2H</button>
+      <button type="button" class="nav-btn" onclick="switchTab('partidas')">Partidas & WP</button>
+      <button type="button" class="nav-btn" onclick="switchTab('atletas')">Atletas</button>
+      <button type="button" class="nav-btn" onclick="switchTab('lendas')">Lendas CBB</button>
+      <button type="button" class="nav-btn" onclick="switchTab('metodologia')">Metodologia</button>
     </div>
   </nav>
 
@@ -882,6 +915,15 @@
       </div>
 
       <div class="grid-4" id="kpi-summary"></div>
+
+      <!-- Destaque Rápido: Previsões Chronos-2 -->
+      <div class="panel" id="overview-forecasts-strip" style="margin-bottom: 20px; display: none;">
+        <div class="panel-header" style="align-items: center; gap: 12px; flex-wrap: wrap;">
+          <span>🔮 Previsões Chronos-2 • Próximo Jogo (Mediana P50)</span>
+          <button type="button" class="comp-pill active" onclick="switchTab('forecasts')" style="cursor:pointer;">Abrir Painel Completo de Previsões →</button>
+        </div>
+        <div class="grid-4" id="overview-forecasts-cards" style="margin-bottom: 0;"></div>
+      </div>
 
       <!-- NOVO GRÁFICO: Matriz de Quadrantes Táticos (Pace vs Net Rating) -->
       <div class="scatter-panel">
@@ -1630,9 +1672,8 @@ __ATLAS_DATA_JSON__
 
     function setSeason(seasonId) {
       selectedSeason = seasonId;
-      document.querySelectorAll(".season-pill").forEach(el => el.classList.remove("active"));
-      const activeBtn = Array.from(document.querySelectorAll(".season-pill")).find(b => b.getAttribute("onclick").includes(seasonId));
-      if (activeBtn) activeBtn.classList.add("active");
+      const sel = document.getElementById("season-select");
+      if (sel) sel.value = seasonId;
 
       const seasonObj = (ATLAS.seasons || []).find(s => s.id === seasonId);
       const descEl = document.getElementById("season-current-desc");
@@ -1650,9 +1691,8 @@ __ATLAS_DATA_JSON__
 
     function setCompetition(compId) {
       selectedCompetition = compId;
-      document.querySelectorAll(".comp-pill").forEach(el => el.classList.remove("active"));
-      const activeBtn = Array.from(document.querySelectorAll(".comp-pill")).find(b => b.getAttribute("onclick").includes(compId));
-      if (activeBtn) activeBtn.classList.add("active");
+      const sel = document.getElementById("competition-select");
+      if (sel) sel.value = compId;
 
       filterTeamsAndPlayers();
       renderOverviewTab();
@@ -1694,8 +1734,11 @@ __ATLAS_DATA_JSON__
       const target = document.getElementById("tab-" + tabId);
       if (target) target.classList.add("active");
       
-      const btn = Array.from(document.querySelectorAll(".nav-btn")).find(b => b.getAttribute("onclick").includes(tabId));
-      if (btn) btn.classList.add("active");
+      const btn = Array.from(document.querySelectorAll(".nav-btn")).find(b => b.getAttribute("onclick").includes(`'${tabId}'`));
+      if (btn) {
+        btn.classList.add("active");
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
 
       if (tabId === 'quadra') {
         renderCourtView();
@@ -2204,6 +2247,8 @@ __ATLAS_DATA_JSON__
 
     function initApp() {
       renderOverviewTab();
+      renderOverviewForecastStrip();
+      initForecastTab();
       populateTeamSelectors();
       renderTeamDossier(currentTeams[0]?.name);
       renderCourtView();
@@ -2213,6 +2258,33 @@ __ATLAS_DATA_JSON__
       renderPlayersTable();
       renderHallOfFame();
       renderSeasonComparison("Sesi Franca");
+    }
+
+    function renderOverviewForecastStrip() {
+      const strip = document.getElementById("overview-forecasts-strip");
+      const cards = document.getElementById("overview-forecasts-cards");
+      if (!strip || !cards) return;
+      const fc = ATLAS.forecasts || { count: 0, teams: {} };
+      const teamNames = Object.keys(fc.teams || {}).sort().slice(0, 4);
+      if (!fc.count || !teamNames.length) {
+        strip.style.display = "none";
+        return;
+      }
+      strip.style.display = "block";
+      cards.innerHTML = teamNames.map(tm => {
+        const m = fc.teams[tm] || {};
+        const pts1 = m.pts?.[0]?.p50;
+        const ortg1 = m.ortg?.[0]?.p50;
+        const drtg1 = m.drtg?.[0]?.p50;
+        const net1 = (ortg1 != null && drtg1 != null) ? (ortg1 - drtg1) : null;
+        return `
+          <div class="panel" style="margin-bottom:0; cursor:pointer; background: rgba(255,255,255,0.02);" onclick="switchTab('forecasts'); selectForecastTeam('${tm.replace(/'/g, "\\'")}')">
+            <div class="panel-header"><span>${tm}</span><span class="metric-chip ${net1 != null && net1 >= 0 ? 'chip-pos' : 'chip-neg'}">${net1 != null ? (net1 >= 0 ? '+' : '') + net1.toFixed(1) + ' Net' : '--'}</span></div>
+            <div class="metric-value tabular" style="font-size:24px;">${pts1 != null ? pts1.toFixed(1) + ' pts' : '--'}</div>
+            <div class="metric-sub tabular">ORtg ${ortg1 != null ? ortg1.toFixed(1) : '--'} • DRtg ${drtg1 != null ? drtg1.toFixed(1) : '--'}</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function renderOverviewTab() {
