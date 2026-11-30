@@ -21,7 +21,7 @@ fi
 git add index.html docs/
 if ! git diff --cached --quiet; then
   git commit -m "Auto forecast: Chronos-2 $(date -u +'%Y-%m-%d %H:%M UTC')"
-  git pull --rebase --autostash origin main || true
+  git pull --rebase --autostash -X theirs origin main || true
   git push origin main
 else
   echo "[INFO] Nenhuma alteração em index.html ou docs/ para enviar."
