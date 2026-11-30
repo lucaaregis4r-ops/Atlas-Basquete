@@ -4,6 +4,7 @@ Exports self-contained HTML and JSON packages for local and GitHub Pages deploym
 """
 import json
 import os
+from pathlib import Path
 from typing import Dict, Any, Optional
 
 from cbb.config import DOCS_DIR, EXPORTS_DIR, BASE_DIR
@@ -13,6 +14,7 @@ from cbb.analysis.markov_possession import BasketballMarkovModel, TRANSIENT_STAT
 from cbb.analysis.four_factors import compute_cohort_four_factors
 from cbb.extractors.lnb_observed import SNAPSHOT_PATH
 from cbb.extractors.cbi_observed import SNAPSHOT_PATH as CBI_SNAPSHOT_PATH
+from cbb.database.repository import default_repo
 
 
 def build_forecasts_payload(
