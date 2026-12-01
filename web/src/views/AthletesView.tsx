@@ -35,9 +35,13 @@ function rateStat(athlete: AthleteRecord, key: AthleteRateKey): string {
   return value === undefined ? "—" : `${formatNumber(value * 100, 1)}%`;
 }
 
+function soloRateStat(athlete: AthleteRecord, key: AthleteRateKey): string {
+  return formatNumber(getAthleteShootingRates(athlete)[key], 1);
+}
+
 function sortValue(athlete: AthleteRecord, key: MetricId | AthleteRateKey | "games"): number | undefined {
   if (key === "games") return athlete.games ?? undefined;
-  if (["fg_pct", "efg_pct", "ts_pct", "three_pct", "free_throw_pct", "three_attempt_rate"].includes(key)) {
+  if (["fg_pct", "efg_pct", "ts_pct", "three_pct", "free_throw_pct", "three_attempt_rate", "free_throw_rate", "points_per_36"].includes(key)) {
     return getAthleteShootingRates(athlete)[key as AthleteRateKey];
   }
   return metricValue(athlete, key as MetricId);
@@ -57,6 +61,8 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
     { label: "3P%", sortKey: "three_pct", value: (athlete) => rateStat(athlete, "three_pct") },
     { label: "LL%", sortKey: "free_throw_pct", value: (athlete) => rateStat(athlete, "free_throw_pct") },
     { label: "3PA/FGA", sortKey: "three_attempt_rate", value: (athlete) => rateStat(athlete, "three_attempt_rate") },
+    { label: "FTA/FGA", sortKey: "free_throw_rate", value: (athlete) => rateStat(athlete, "free_throw_rate") },
+    { label: "PTS/36", sortKey: "points_per_36", value: (athlete) => soloRateStat(athlete, "points_per_36") },
   ] : [
     { label: "PTS", sortKey: "points_total", value: (athlete) => soloStat(athlete, "points_total") },
     { label: "REB", sortKey: "rebounds_total", value: (athlete) => soloStat(athlete, "rebounds_total") },
@@ -70,6 +76,7 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
     { label: "3P%", sortKey: "three_pct", value: (athlete) => rateStat(athlete, "three_pct") },
     { label: "LL%", sortKey: "free_throw_pct", value: (athlete) => rateStat(athlete, "free_throw_pct") },
     { label: "3PA/FGA", sortKey: "three_attempt_rate", value: (athlete) => rateStat(athlete, "three_attempt_rate") },
+    { label: "FTA/FGA", sortKey: "free_throw_rate", value: (athlete) => rateStat(athlete, "free_throw_rate") },
   ];
   const [sortKey, setSortKey] = useState<MetricId | AthleteRateKey | "games">(columns[0]?.sortKey ?? "games");
   const effectiveSortKey = sortKey === "games" || columns.some((column) => column.sortKey === sortKey)
@@ -152,6 +159,7 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
         </table>
         {!athletes.length && <p className="table-empty">Nenhum atleta encontrado para esta busca.</p>}
       </div>
+      <p className="analytics-method-note athlete-method-note"><strong>Indicadores avançados:</strong> FTA/FGA mede a frequência de lances livres em relação aos arremessos de quadra; PTS/36 normaliza a pontuação para 36 minutos e só aparece quando a fonte publica minutos. As taxas usam os totais ou médias publicados, sem inferir posses ou uso que a súmula não registra.</p>
     </section>
   );
 }

@@ -317,7 +317,10 @@ table { font-variant-numeric: tabular-nums; }
 .analytics-table th[scope="row"] { min-width: 180px; color: var(--ink); font-weight: 500; }
 .analytics-table td { white-space: nowrap; }
 .analytics-table .is-selected { background: #1a2c38; }
-.efficiency-table { min-width: 1210px; }
+.efficiency-table { min-width: 1390px; }
+.period-splits-table { min-width: 1040px; }
+.recent-shooting-table { min-width: 1440px; }
+.athlete-method-note { margin-top: -5px; }
 .projection-score { color: var(--ink) !important; font-weight: 600; }
 .analytics-method-note { max-width: 95ch; margin: 0; padding: 13px 15px; border-left: 2px solid var(--turquoise); background: var(--surface-inset); color: var(--ink-muted); font-size: 11px; }
 .analytics-method-note strong { color: var(--ink-soft); font-weight: 600; }

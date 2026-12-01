@@ -1,7 +1,7 @@
-import type { AthleteRecord, GameRecord, SeasonDataset, SeasonShots, TeamRecord } from "../types/data";
+import type { AthleteRecord, GameRecord, SeasonDataset, SeasonShots, ShotRecord, TeamRecord } from "../types/data";
 import { getTeamSummary, isFinalScore } from "./scouting";
 
-export type AthleteRateKey = "fg_pct" | "efg_pct" | "ts_pct" | "three_pct" | "free_throw_pct" | "three_attempt_rate";
+export type AthleteRateKey = "fg_pct" | "efg_pct" | "ts_pct" | "three_pct" | "free_throw_pct" | "three_attempt_rate" | "free_throw_rate" | "points_per_36";
 
 export interface AthleteShootingRates {
   fg_pct?: number;
@@ -10,6 +10,8 @@ export interface AthleteShootingRates {
   three_pct?: number;
   free_throw_pct?: number;
   three_attempt_rate?: number;
+  free_throw_rate?: number;
+  points_per_36?: number;
 }
 
 function ratio(numerator: number | undefined, denominator: number | undefined): number | undefined {
@@ -31,6 +33,7 @@ export function getAthleteShootingRates(athlete: AthleteRecord): AthleteShooting
     : attempted2 + attempted3;
   const fgm = made2 === undefined || made3 === undefined ? undefined : made2 + made3;
   const fta = attemptedFt;
+  const minutes = stats.minutes_per_game;
 
   return {
     fg_pct: ratio(fgm, fga),
@@ -41,6 +44,8 @@ export function getAthleteShootingRates(athlete: AthleteRecord): AthleteShooting
     three_pct: ratio(made3, attempted3),
     free_throw_pct: ratio(madeFt, attemptedFt),
     three_attempt_rate: ratio(attempted3, fga),
+    free_throw_rate: ratio(fta, fga),
+    points_per_36: minutes === undefined || minutes <= 0 || points === undefined ? undefined : (points / minutes) * 36,
   };
 }
 
@@ -156,9 +161,11 @@ export function getUpcomingGameProjections(dataset: SeasonDataset): GameProjecti
     .sort((a, b) => (a.game.date ?? "").localeCompare(b.game.date ?? "") || a.game.id.localeCompare(b.game.id));
 }
 
+export type ShootingSource = "event_shots" | "individual_boxscores" | "season_averages";
+
 export interface ShootingProfile {
   team: TeamRecord;
-  source: "event_shots" | "individual_boxscores";
+  source: ShootingSource;
   games: number;
   contributors: number;
   twoMade: number;
@@ -211,8 +218,28 @@ export function getTeamShootingProfiles(dataset: SeasonDataset, shots?: SeasonSh
     });
   }
 
-  const isCbi = dataset.competition_id !== "nbb" && dataset.competition_id !== "ldb";
-  if (!isCbi) return [];
+  const isLnb = dataset.competition_id === "nbb" || dataset.competition_id === "ldb";
+  if (isLnb) {
+    return dataset.teams.map((team) => {
+      const complete = dataset.athletes.filter((athlete) => athlete.team_id === team.id && hasCompleteSeasonShootingLine(athlete));
+      const weightedSum = (key: keyof AthleteRecord["stats"]) => complete.reduce((total, athlete) =>
+        total + (athlete.stats[key] ?? 0) * (athlete.games ?? 0), 0);
+      return {
+        team,
+        source: "season_averages" as const,
+        games: Math.max(0, ...complete.map((athlete) => athlete.games ?? 0)),
+        contributors: complete.length,
+        twoMade: weightedSum("two_made_per_game"),
+        twoAttempted: weightedSum("two_attempted_per_game"),
+        threeMade: weightedSum("three_made_per_game"),
+        threeAttempted: weightedSum("three_attempted_per_game"),
+        freeThrowsMade: weightedSum("free_throws_made_per_game"),
+        freeThrowsAttempted: weightedSum("free_throws_attempted_per_game"),
+        points: weightedSum("points_per_game"),
+      };
+    });
+  }
+
   return dataset.teams.map((team) => {
     const complete = dataset.athletes.filter((athlete) => athlete.team_id === team.id && hasCompleteShootingLine(athlete));
     const sum = (key: keyof AthleteRecord["stats"]) => complete.reduce((total, athlete) => total + (athlete.stats[key] ?? 0), 0);
@@ -240,6 +267,15 @@ function hasCompleteShootingLine(athlete: AthleteRecord): boolean {
   return keys.every((key) => athlete.stats[key] !== undefined);
 }
 
+function hasCompleteSeasonShootingLine(athlete: AthleteRecord): boolean {
+  if (athlete.stat_scope !== "season_average" || !athlete.games || athlete.games <= 0) return false;
+  const keys = [
+    "points_per_game", "two_made_per_game", "two_attempted_per_game", "three_made_per_game",
+    "three_attempted_per_game", "free_throws_made_per_game", "free_throws_attempted_per_game",
+  ] as const;
+  return keys.every((key) => athlete.stats[key] !== undefined);
+}
+
 export function teamShootingRates(profile: ShootingProfile): AthleteShootingRates {
   const fga = profile.twoAttempted + profile.threeAttempted;
   const fgm = profile.twoMade + profile.threeMade;
@@ -252,5 +288,89 @@ export function teamShootingRates(profile: ShootingProfile): AthleteShootingRate
     three_pct: ratio(profile.threeMade, profile.threeAttempted),
     free_throw_pct: ratio(profile.freeThrowsMade, profile.freeThrowsAttempted),
     three_attempt_rate: ratio(profile.threeAttempted, fga),
+    free_throw_rate: ratio(profile.freeThrowsAttempted, fga),
   };
+}
+
+export interface ShotEfficiencyLine {
+  twoMade: number;
+  twoAttempted: number;
+  threeMade: number;
+  threeAttempted: number;
+  games: number;
+  efgPct?: number;
+  twoPct?: number;
+  threePct?: number;
+  threeAttemptRate?: number;
+}
+
+export interface PeriodShootingSplit extends ShotEfficiencyLine {
+  id: "first_half" | "second_half" | "overtime";
+  label: string;
+}
+
+function shotEfficiencyLine(shots: ShotRecord[], games: number): ShotEfficiencyLine {
+  const line: ShotEfficiencyLine = {
+    twoMade: 0,
+    twoAttempted: 0,
+    threeMade: 0,
+    threeAttempted: 0,
+    games,
+  };
+  for (const shot of shots) {
+    if (shot.points === 2) {
+      line.twoAttempted += 1;
+      line.twoMade += Number(shot.made);
+    } else {
+      line.threeAttempted += 1;
+      line.threeMade += Number(shot.made);
+    }
+  }
+  const fga = line.twoAttempted + line.threeAttempted;
+  const fgm = line.twoMade + line.threeMade;
+  line.efgPct = fga > 0 ? (fgm + 0.5 * line.threeMade) / fga : undefined;
+  line.twoPct = ratio(line.twoMade, line.twoAttempted);
+  line.threePct = ratio(line.threeMade, line.threeAttempted);
+  line.threeAttemptRate = ratio(line.threeAttempted, fga);
+  return line;
+}
+
+function teamShotGames(dataset: SeasonDataset, shots: SeasonShots | undefined, teamId: string): Array<{ game: GameRecord; shots: ShotRecord[] }> {
+  if (!shots || !teamId) return [];
+  return dataset.games.flatMap((game) => {
+    if (!isFinalScore(game)) return [];
+    const side = game.home_team_id === teamId ? 0 : game.away_team_id === teamId ? 1 : -1;
+    if (side < 0) return [];
+    const records = (shots.games[game.id] ?? []).filter((shot) => shot.team_index === side);
+    return records.length ? [{ game, shots: records }] : [];
+  });
+}
+
+export function getTeamPeriodShootingSplits(dataset: SeasonDataset, shots: SeasonShots | undefined, teamId: string): PeriodShootingSplit[] {
+  const groups: Array<{ id: PeriodShootingSplit["id"]; label: string; periods?: number[] }> = [
+    { id: "first_half", label: "1º tempo", periods: [1, 2] },
+    { id: "second_half", label: "2º tempo", periods: [3, 4] },
+    { id: "overtime", label: "Prorrogação" },
+  ];
+  const games = teamShotGames(dataset, shots, teamId);
+  return groups.flatMap((group) => {
+    const selected = games.flatMap(({ game, shots: records }) => {
+      const periodShots = records.filter((shot) => group.id === "overtime" ? shot.period >= 5 : group.periods!.includes(shot.period));
+      return periodShots.length ? [{ gameId: game.id, shots: periodShots }] : [];
+    });
+    const records = selected.flatMap((item) => item.shots);
+    if (!records.length) return [];
+    return [{ id: group.id, label: group.label, ...shotEfficiencyLine(records, new Set(selected.map((item) => item.gameId)).size) }];
+  });
+}
+
+export interface RecentGameShooting extends ShotEfficiencyLine {
+  game: GameRecord;
+}
+
+export function getRecentTeamShootingGames(dataset: SeasonDataset, shots: SeasonShots | undefined, teamId: string, limit = 5): RecentGameShooting[] {
+  return teamShotGames(dataset, shots, teamId)
+    .sort((a, b) => (b.game.date ?? "").localeCompare(a.game.date ?? "") || b.game.id.localeCompare(a.game.id))
+    .slice(0, Math.max(0, limit))
+    .map(({ game, shots: records }) => ({ game, ...shotEfficiencyLine(records, 1) }));
 }
