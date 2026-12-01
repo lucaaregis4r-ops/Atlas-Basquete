@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T02:25:27Z",
+  "title": "Design System: Atlas do Basquete",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Coral focus",
+        "canonical": "#F07164",
+        "tonalRamp": [
+          "oklch(15% 0.030 27.8)",
+          "oklch(25% 0.056 27.8)",
+          "oklch(36% 0.096 27.8)",
+          "oklch(47% 0.135 27.8)",
+          "oklch(59% 0.159 27.8)",
+          "oklch(71% 0.159 27.8)",
+          "oklch(83% 0.096 27.8)",
+          "oklch(95% 0.024 27.8)"
+        ]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Court turquoise",
+        "canonical": "#42C6B2",
+        "tonalRamp": [
+          "oklch(15% 0.023 180.9)",
+          "oklch(25% 0.041 180.9)",
+          "oklch(36% 0.070 180.9)",
+          "oklch(47% 0.099 180.9)",
+          "oklch(59% 0.117 180.9)",
+          "oklch(71% 0.117 180.9)",
+          "oklch(83% 0.070 180.9)",
+          "oklch(95% 0.018 180.9)"
+        ]
+      },
+      "neutral-bg": {
+        "role": "neutral",
+        "displayName": "Graphite ground",
+        "canonical": "#0B121A",
+        "tonalRamp": [
+          "oklch(15% 0.004 252.2)",
+          "oklch(25% 0.007 252.2)",
+          "oklch(36% 0.012 252.2)",
+          "oklch(47% 0.017 252.2)",
+          "oklch(59% 0.020 252.2)",
+          "oklch(71% 0.020 252.2)",
+          "oklch(83% 0.012 252.2)",
+          "oklch(95% 0.003 252.2)"
+        ]
+      },
+      "neutral-surface": {
+        "role": "neutral",
+        "displayName": "Navy surface",
+        "canonical": "#14212F",
+        "tonalRamp": [
+          "oklch(15% 0.007 251.0)",
+          "oklch(25% 0.011 251.0)",
+          "oklch(36% 0.020 251.0)",
+          "oklch(47% 0.028 251.0)",
+          "oklch(59% 0.033 251.0)",
+          "oklch(71% 0.033 251.0)",
+          "oklch(83% 0.020 251.0)",
+          "oklch(95% 0.005 251.0)"
+        ]
+      },
+      "neutral-surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised navy",
+        "canonical": "#192A3A",
+        "tonalRamp": [
+          "oklch(15% 0.007 247.8)",
+          "oklch(25% 0.013 247.8)",
+          "oklch(36% 0.022 247.8)",
+          "oklch(47% 0.032 247.8)",
+          "oklch(59% 0.037 247.8)",
+          "oklch(71% 0.037 247.8)",
+          "oklch(83% 0.022 247.8)",
+          "oklch(95% 0.006 247.8)"
+        ]
+      },
+      "neutral-surface-inset": {
+        "role": "neutral",
+        "displayName": "Inset navy",
+        "canonical": "#101A25",
+        "tonalRamp": [
+          "oklch(15% 0.005 251.4)",
+          "oklch(25% 0.009 251.4)",
+          "oklch(36% 0.016 251.4)",
+          "oklch(47% 0.022 251.4)",
+          "oklch(59% 0.026 251.4)",
+          "oklch(71% 0.026 251.4)",
+          "oklch(83% 0.016 251.4)",
+          "oklch(95% 0.004 251.4)"
+        ]
+      },
+      "neutral-ink": {
+        "role": "neutral",
+        "displayName": "Warm ink",
+        "canonical": "#F1F2EE",
+        "tonalRamp": [
+          "oklch(15% 0.001 117.9)",
+          "oklch(25% 0.002 117.9)",
+          "oklch(36% 0.003 117.9)",
+          "oklch(47% 0.005 117.9)",
+          "oklch(59% 0.005 117.9)",
+          "oklch(71% 0.005 117.9)",
+          "oklch(83% 0.003 117.9)",
+          "oklch(95% 0.001 117.9)"
+        ]
+      },
+      "neutral-ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft ink",
+        "canonical": "#C1C9CC",
+        "tonalRamp": [
+          "oklch(15% 0.002 222.1)",
+          "oklch(25% 0.003 222.1)",
+          "oklch(36% 0.006 222.1)",
+          "oklch(47% 0.008 222.1)",
+          "oklch(59% 0.010 222.1)",
+          "oklch(71% 0.010 222.1)",
+          "oklch(83% 0.006 222.1)",
+          "oklch(95% 0.001 222.1)"
+        ]
+      },
+      "neutral-ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted ink",
+        "canonical": "#9CA9B0",
+        "tonalRamp": [
+          "oklch(15% 0.004 231.0)",
+          "oklch(25% 0.006 231.0)",
+          "oklch(36% 0.011 231.0)",
+          "oklch(47% 0.015 231.0)",
+          "oklch(59% 0.018 231.0)",
+          "oklch(71% 0.018 231.0)",
+          "oklch(83% 0.011 231.0)",
+          "oklch(95% 0.003 231.0)"
+        ]
+      },
+      "neutral-ink-dim": {
+        "role": "neutral",
+        "displayName": "Dim ink",
+        "canonical": "#7D8B94",
+        "tonalRamp": [
+          "oklch(15% 0.004 235.9)",
+          "oklch(25% 0.007 235.9)",
+          "oklch(36% 0.013 235.9)",
+          "oklch(47% 0.018 235.9)",
+          "oklch(59% 0.021 235.9)",
+          "oklch(71% 0.021 235.9)",
+          "oklch(83% 0.013 235.9)",
+          "oklch(95% 0.003 235.9)"
+        ]
+      },
+      "neutral-line": {
+        "role": "neutral",
+        "displayName": "Slate line",
+        "canonical": "#344653",
+        "tonalRamp": [
+          "oklch(15% 0.006 240.0)",
+          "oklch(25% 0.011 240.0)",
+          "oklch(36% 0.019 240.0)",
+          "oklch(47% 0.027 240.0)",
+          "oklch(59% 0.032 240.0)",
+          "oklch(71% 0.032 240.0)",
+          "oklch(83% 0.019 240.0)",
+          "oklch(95% 0.005 240.0)"
+        ]
+      },
+      "neutral-line-soft": {
+        "role": "neutral",
+        "displayName": "Soft slate line",
+        "canonical": "#263744",
+        "tonalRamp": [
+          "oklch(15% 0.006 241.9)",
+          "oklch(25% 0.011 241.9)",
+          "oklch(36% 0.019 241.9)",
+          "oklch(47% 0.027 241.9)",
+          "oklch(59% 0.032 241.9)",
+          "oklch(71% 0.032 241.9)",
+          "oklch(83% 0.019 241.9)",
+          "oklch(95% 0.005 241.9)"
+        ]
+      },
+      "focus": {
+        "role": "secondary",
+        "displayName": "Keyboard focus",
+        "canonical": "#42C6B2",
+        "tonalRamp": [
+          "oklch(15% 0.023 180.9)",
+          "oklch(25% 0.041 180.9)",
+          "oklch(36% 0.070 180.9)",
+          "oklch(47% 0.099 180.9)",
+          "oklch(59% 0.117 180.9)",
+          "oklch(71% 0.117 180.9)",
+          "oklch(83% 0.070 180.9)",
+          "oklch(95% 0.018 180.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Campaign record",
+        "purpose": "The selected team's observed win-loss record."
+      },
+      "headline": {
+        "displayName": "Section heading",
+        "purpose": "Names the active scouting area."
+      },
+      "title": {
+        "displayName": "Subsection title",
+        "purpose": "Names a panel or table section."
+      },
+      "body": {
+        "displayName": "Interface copy",
+        "purpose": "Provides context, limits, and source information."
+      },
+      "label": {
+        "displayName": "Data label",
+        "purpose": "Names controls, samples, and compact metadata."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "tab-color",
+        "value": "160ms ease-out",
+        "purpose": "Short color change for horizontal section tabs."
+      },
+      {
+        "name": "evidence-open",
+        "value": "220ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Reveal the evidence details in place."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "medium",
+        "value": "980px"
+      },
+      {
+        "name": "phone",
+        "value": "700px"
+      },
+      {
+        "name": "small-phone",
+        "value": "410px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Section navigation",
+      "kind": "nav",
+      "refersTo": "navigation-tab",
+      "description": "Move between the five scouting areas while keeping the analysis context.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Análise da equipe\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Equipes</button><button class=\"ds-tab is-active\" role=\"tab\" aria-selected=\"true\">Resumo</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line-soft); } .ds-tab { position: relative; display: inline-flex; min-height: 48px; align-items: center; padding: 0 19px; border: 0; background: transparent; color: var(--ink-muted); cursor: pointer; font: 500 13px/1.5 'IBM Plex Sans', sans-serif; transition: color 160ms ease-out; } .ds-tab::after { position: absolute; right: 16px; bottom: -1px; left: 16px; height: 3px; background: transparent; content: ''; } .ds-tab:hover { color: var(--ink); } .ds-tab.is-active { color: var(--ink); } .ds-tab.is-active::after { background: var(--coral); } .ds-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Quiet action",
+      "kind": "button",
+      "refersTo": "quiet-action",
+      "description": "A low-weight action that keeps the current scouting view in place.",
+      "html": "<button class=\"ds-action\" type=\"button\">Todos os jogos</button>",
+      "css": ".ds-action { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; padding: 0 2px; border: 0; background: transparent; color: var(--turquoise); cursor: pointer; font: 500 12px/1.5 'IBM Plex Sans', sans-serif; white-space: nowrap; } .ds-action:hover { color: var(--ink); } .ds-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; } .ds-action:active { color: var(--ink-soft); }"
+    },
+    {
+      "name": "Team selection",
+      "kind": "button",
+      "refersTo": "quiet-action",
+      "description": "Select a row's team as the primary focus for the scouting view.",
+      "html": "<button class=\"ds-team-selection is-selected\" type=\"button\" aria-pressed=\"true\">Em foco</button>",
+      "css": ".ds-team-selection { display: inline-flex; min-height: 29px; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--ink-soft); cursor: pointer; font: 500 11px/1.5 'IBM Plex Sans', sans-serif; white-space: nowrap; } .ds-team-selection:hover { border-color: var(--coral); color: var(--ink); } .ds-team-selection.is-selected { border-color: #875348; color: var(--coral); } .ds-team-selection:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }"
+    },
+    {
+      "name": "Context selector",
+      "kind": "input",
+      "refersTo": "context-select",
+      "description": "A native select that changes one piece of the persistent analysis context.",
+      "html": "<label class=\"ds-context-select\"><span>Temporada</span><span class=\"ds-context-field\"><select aria-label=\"Temporada\"><option>2026–2027 · 83 jogos</option></select><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" /></svg></span></label>",
+      "css": ".ds-context-select { display: grid; gap: 5px; color: var(--ink-muted); font: 500 11px/1.5 'IBM Plex Sans', sans-serif; } .ds-context-field { position: relative; display: block; } .ds-context-field select { width: 100%; min-height: 40px; appearance: none; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); cursor: pointer; font: 400 13px/1.5 'IBM Plex Sans', sans-serif; } .ds-context-field select:hover { border-color: #5b6d78; } .ds-context-field select:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; } .ds-context-field svg { position: absolute; top: 50%; right: 11px; width: 15px; height: 15px; fill: none; stroke: var(--ink-muted); stroke-width: 1.8; pointer-events: none; transform: translateY(-50%); }"
+    },
+    {
+      "name": "Search field",
+      "kind": "input",
+      "refersTo": "context-select",
+      "description": "Search within a team, athlete, or game list without changing the selected season.",
+      "html": "<label class=\"ds-search\"><span class=\"ds-visually-hidden\">Buscar equipe</span><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6\" /><path d=\"m16 16 4 4\" /></svg><input type=\"search\" placeholder=\"Buscar equipe\" /></label>",
+      "css": ".ds-search { display: flex; min-width: 210px; min-height: 39px; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-inset); color: var(--ink-muted); } .ds-search:focus-within { border-color: var(--turquoise); } .ds-search svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; } .ds-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 400 12px/1.5 'IBM Plex Sans', sans-serif; } .ds-search input::placeholder { color: #a2afb5; opacity: 1; } .ds-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } .ds-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }"
+    },
+    {
+      "name": "Campaign panel",
+      "kind": "card",
+      "refersTo": "data-panel",
+      "description": "The main surface for observed campaign values and their sample.",
+      "html": "<section class=\"ds-panel\"><strong>6 vitórias · 3 derrotas</strong><p>9 jogos com placar final</p></section>",
+      "css": ".ds-panel { padding: 21px 24px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 500 16px/1.5 'IBM Plex Sans', sans-serif; } .ds-panel p { margin: 6px 0 0; color: var(--ink-muted); font: 400 12px/1.5 'IBM Plex Sans', sans-serif; }"
+    },
+    {
+      "name": "Coverage tag",
+      "kind": "chip",
+      "refersTo": "coverage-chip",
+      "description": "A compact signal that a specific report record is present for a game.",
+      "html": "<span class=\"ds-coverage-chip\">Arremessos</span>",
+      "css": ".ds-coverage-chip { display: inline-flex; padding: 2px 6px; border: 1px solid #39776f; border-radius: 4px; background: var(--surface-inset); color: var(--turquoise); font: 400 10px/1.5 'IBM Plex Sans', sans-serif; white-space: nowrap; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Caderno esportivo de temporada",
+    "overview": "The interface behaves like a working scout's notebook: calm enough to read during preparation, dense enough to compare a team and its opponents, and strict about the boundary between a recorded fact and a missing one. Graphite and deep navy hold the page; coral identifies the team in focus, while turquoise marks comparison, coverage, and interaction.\n\nTypography stays precise and legible. Thin rules, compact tables, tabular numerals, and restrained tonal surfaces organize the evidence. The navigation remains a short horizontal row so the user can move between the season portrait, teams, shots, athletes, and games without losing the selected context.",
+    "keyCharacteristics": [
+      "Dark, matte surfaces with fine separators and no decorative shadow.",
+      "One persistent analysis context across five horizontal sections.",
+      "Sample size, source coverage, and unavailable data stay close to the records they qualify."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Accent Rule",
+        "body": "Coral identifies the selected team. Turquoise identifies comparison, confirmed coverage, or an actionable link. Keep those meanings stable.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat Evidence Rule",
+        "body": "Never use a shadow to make data appear more important. Use surface tone, spacing, and a rule instead.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep sample size and source coverage beside the records they qualify.",
+      "Do use the coral focus color only for the team in focus and its active navigation state.",
+      "Do use turquoise for comparison, confirmed data, links, and keyboard focus.",
+      "Do keep tab order and analysis context stable between sections.",
+      "Do show unknown or unverified statistics as unavailable, with a short explanation where the source has a known limitation."
+    ],
+    "donts": [
+      "Don't style a partial CBI sample as a complete season total.",
+      "Don't convert missing or untrusted values into zeroes.",
+      "Don't introduce shadows, gradient text, or decorative texture to separate evidence.",
+      "Don't let wide tables force horizontal scrolling on the whole page."
+    ]
+  }
+}

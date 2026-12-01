@@ -9,3 +9,6 @@ __pycache__/
 data/raw/
 .DS_Store
 .env
+web/node_modules/
+web/dist/
+web/public/data/

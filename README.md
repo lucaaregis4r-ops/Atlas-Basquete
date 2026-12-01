@@ -1,50 +1,74 @@
-# Atlas do Basquete
+# Atlas Basquete
+
+**Scouting de equipes e atletas do basquete brasileiro com base em registros publicados.** O Atlas ajuda técnicos e scouts a preparar a leitura de um jogo, mantendo amostra, cobertura e fonte junto de cada análise.
 
 [**Abrir o Atlas**](https://lucaaregis4r-ops.github.io/Atlas-Basquete/)
 
-Scouting de basquete brasileiro organizado por competição, equipe, atletas e jogos. A interface usa dados observados dos relatórios públicos da LNB e das competições CBB/Go Champs. A navegação foi inspirada na organização do Atlas do Voleibol, com linguagem visual própria do basquete.
+## Como usar
 
-## Visão do painel
+1. Escolha a competição e a temporada; o Atlas abre por padrão o recorte mais recente com placares finais.
+2. Escolha a equipe em foco e, se quiser, uma segunda equipe para comparar.
+3. Navegue por **Resumo**, **Equipes**, **Arremessos**, **Atletas** e **Jogos**. A equipe e a temporada permanecem selecionadas entre as áreas.
+4. Abra o link de origem de um jogo para conferir o registro publicado.
 
-![Painel do Atlas do Basquete com filtros e análises de equipes e atletas](docs/screenshots/atlas-basquete-analise.png)
+A navegação horizontal compacta se inspira no padrão de abas do Simulador do Brasileirão. O Atlas usa identidade e conteúdo próprios.
 
-*Captura da versão publicada em 21 de outubro de 2026. A cobertura dos relatórios varia entre competições e temporadas.*
+## Dados e limites
 
-## Cobertura e interpretação
+- **NBB e LDB:** placares descobertos nas tabelas da LNB, parciais de períodos e relatórios consultados. O Atlas usa médias de temporada publicadas pela LNB e mapeia tentativas apenas nos jogos cujos relatórios passaram pela conferência existente.
+- **CBI:** calendários, placares e súmulas individuais da plataforma Go Champs/CBB. Um boxscore só entra após conferência dos totais dos dois lados com o placar final. Estatísticas de atleta somam apenas jogos disputados em súmulas conferidas; elas não equivalem à temporada completa. Rebotes, assistências e desperdícios ficam indisponíveis enquanto a captura os informar como zero para todos os atletas.
+- **Coordenadas:** a LNB publica posições relativas em parte dos relatórios. O CBI não publica posição de arremessos, então não há mapa de quadra nessa fonte.
+- **Amostras:** cobertura varia por temporada, equipe, jogo e atleta. O Resumo mostra cobertura da competição, e a tabela de Jogos marca os registros encontrados por partida.
 
-- **NBB e LDB:** os resultados são descobertos nas tabelas oficiais da LNB e reunidos em `docs/exports/nbb_observed.json`, organizados por competição e temporada. Relatórios são coletados progressivamente. Os arremessos identificados podem ser filtrados por período e tipo; jogos sem dados de arremesso são contados na campanha, mas não no perfil de finalizações. A cobertura dos relatórios e as falhas de coleta são registradas; partidas e temporadas não reconhecidas pela fonte não são inventadas.
-- **CBI:** calendários e placares publicados pela Go Champs/CBB. A interface só oferece competições com pelo menos um resultado final. Equipes são identificadas a partir dos jogos finalizados disponíveis.
-- **Súmulas CBI:** a coleta percorre gradualmente partidas finalizadas. Uma súmula individual só é incluída quando os totais de pontos de ambos os lados e a soma dos pontos dos atletas coincidem com o placar final. Dados anteriormente conferidos são preservados se o placar não mudou. Falhas permanecem disponíveis para nova tentativa.
-- **Arremessos CBI:** 2 pontos, 3 pontos e lances livres são usados para validar a pontuação individual. As tentativas e conversões de quadra só entram nos gráficos quando os campos existem, são não negativos, os acertos não superam as tentativas e a soma das cestas explica os pontos do atleta. A cobertura de súmulas é mostrada por equipe e pode ser parcial.
+O produto apresenta somente registros observados e resultados descritivos. Não prevê placares, vencedores, escalações ou utilização. Dados ausentes aparecem como indisponíveis; não são completados com zero, média genérica ou conteúdo ilustrativo.
 
-Dados ausentes não representam zero. Resultados e indicadores são descritivos da amostra e não são uma previsão de vitória. A fonte de cada partida está acessível no site.
+## Desenvolvimento local
 
-## Atualizar e gerar o site
+Requisitos: Python 3.10+ e Node.js 22.12+.
+
+Na raiz do repositório, gere os arquivos estáticos que alimentam o app:
 
 ```bash
-python -m cbb.extractors.lnb_observed --all-seasons --max-reports 80
-python -m cbb.extractors.cbi_observed
 python -m cbb export
 ```
 
-O coletor LNB descobre os jogos finalizados nas tabelas de NBB e LDB, preserva os registros existentes e consulta até 80 relatórios por execução, com até três conexões simultâneas; `--all-seasons` descobre o histórico de temporadas. Os resultados são persistidos a cada lote de 20 relatórios. O coletor CBI descobre as competições e fases publicadas, reúne os resultados e tenta até 40 súmulas adicionais por execução, em até três consultas simultâneas, distribuindo as tentativas entre competições. Resultados conferidos são armazenados em `docs/exports/cbi_observed.json`; a coleta é incremental. O comando `python -m cbb sync` atualiza as duas fontes. O GitHub Actions executa a sincronização quatro vezes ao dia (a cada seis horas), sem sobrepor execuções, e regenera os arquivos estáticos. As médias oficiais dos atletas por temporada são coletadas separadamente; elas não dependem dos filtros de período ou dos relatórios individuais.
+Instale e inicie o frontend:
 
 ```bash
-python -m pip install -r requirements.txt
-python -m pip install -e .
-python -m cbb export
+cd web
+npm ci
+npm run dev
 ```
 
-A exportação gera `index.html` e `docs/index.html` com os dados incorporados. Para executar as verificações de desenvolvimento, instale `pytest` e rode `python -m pytest -q`.
+Para preparar a versão de produção localmente:
 
-## Análises disponíveis
+```bash
+npm run build
+npm run preview
+```
 
-Na aba **Análises**, os mesmos filtros de competição e equipe alimentam eFG%, frequência de 3 pontos, FTR e TS% quando os dados necessários existem. A distribuição por atleta mostra fatias observadas e, para períodos NBB/LDB com pelo menos 20 tentativas em três jogos e referência nos outros períodos, um ajuste com 20 tentativas equivalentes. O mapa NBB utiliza coordenadas relativas do relatório da LNB; a base CBI ainda não tem coordenadas. Comparações mostram o tamanho das amostras e confrontos realmente registrados.
+A pasta `web/public/data/` é gerada e ignorada pelo Git. `python -m cbb export` lê os snapshots observados em `docs/exports/nbb_observed.json` e `docs/exports/cbi_observed.json`; esses arquivos são mantidos no repositório como entradas dos coletores. O frontend carrega o manifesto e apenas a temporada selecionada; o arquivo de arremessos é solicitado quando a área correspondente é aberta.
 
-O modelo de Markov anterior está disponível como **exemplo didático com parâmetros hipotéticos**, sem atribuir suas probabilidades à equipe selecionada. Ratings por posse, perdas, rebotes e probabilidades de vitória ao longo do jogo dependem de dados adicionais e não são apresentados como fatos quando a cobertura é insuficiente.
+Para atualizar as fontes manualmente, instale Beautiful Soup e execute:
 
-O mapa NBB usa um desenho esquemático com a mesma orientação e proporção 623 × 345 do gráfico dos relatórios LNB, mantendo as coordenadas percentuais como publicadas, sem espelhamento. Círculos representam acertos e cruzes representam erros; o controle permite filtrar o resultado. O desenho não deve ser usado como medição de distância ou classificação automática de zonas. Os gráficos adicionais mostram escolhas de 2 e 3 pontos por atleta, eFG% por jogo, aproveitamento por quarto e comparação de eficiência entre equipes; cada gráfico informa a escala e o tamanho da amostra quando aplicável.
+```bash
+python -m pip install 'beautifulsoup4>=4.12.0'
+python -m cbb sync
+```
 
-Para as súmulas CBI, os pontos individuais e cestas convertidas são usados quando a soma confere com o placar. Os campos de tentativas da fonte não comprovam a inclusão dos erros e não são usados para calcular aproveitamento, eFG%, FTR ou TS%. A aba Análises mostra a distribuição dos pontos, a contribuição dos maiores pontuadores e a origem da pontuação identificada. Com ao menos seis súmulas da equipe, a participação dos atletas nas três mais recentes é ajustada pelo perfil anterior, com peso equivalente a três jogos médios; é uma descrição exploratória da pontuação, não uma previsão de arremessos.
+Se uma coleta falhar, o último snapshot válido da fonte permanece disponível. `python -m cbb sync` tenta LNB e CBI separadamente e depois gera o pacote estático.
 
-No CBI, o gráfico de origem da pontuação pode ser consultado por equipe ou por jogo com súmula conferida. Em Jogos e súmulas, a partida apresenta os atletas e as cestas convertidas das duas equipes; a fonte nem sempre oferece dados para todas as partidas.
+## Publicação
+
+O workflow `.github/workflows/daily_sync.yml` executa a sincronização quatro vezes ao dia e também pode ser iniciado manualmente. Ele instala os coletores, preserva e versiona somente os snapshots observados, constrói o frontend com `npm ci` e publica `web/dist` como artefato do GitHub Pages. Os dados de apresentação são gerados durante a execução e não são commitados.
+
+Para o primeiro deploy desta arquitetura, configure a origem em **GitHub → Settings → Pages → Build and deployment → Source → GitHub Actions**. O workflow não altera configurações do repositório. O caminho base do Vite usa o nome do repositório (`/Atlas-Basquete/`) em Actions e `/` no desenvolvimento local.
+
+## Estrutura
+
+- `cbb/extractors/`: coletores e validadores existentes da LNB e CBI.
+- `cbb/export/site_data.py`: normalização observada e exportação particionada para o navegador.
+- `web/`: aplicação React, TypeScript e Vite.
+- `docs/exports/*_observed.json`: snapshots de origem mantidos para sincronização incremental.
+
+O renderer HTML antigo e os arquivos JSON de demonstração não participam da aplicação nem do deploy. Os módulos analíticos históricos continuam no repositório, mas não são usados para preencher a interface pública.

@@ -1,6 +1,7 @@
-"""
-HTML Dashboard Generator for Basquete BR — Atlas Tático.
-Exports self-contained HTML and JSON packages for local and GitHub Pages deployment.
+"""Legacy demo renderer kept for existing development fixtures.
+
+The product CLI and GitHub Pages workflow use ``site_data`` and the Vite
+application. This module is not part of the production export path.
 """
 import json
 from pathlib import Path

@@ -1,16 +1,19 @@
-name: Daily CBB Sync & Pages Deploy
+name: Sync observed data and deploy Atlas
 
 on:
   schedule:
-    # Four runs a day, with bounded requests in each run.
     - cron: '0 0,6,12,18 * * *'
   workflow_dispatch:
   push:
     paths:
       - .github/workflows/daily_sync.yml
+      - cbb/**
+      - docs/exports/nbb_observed.json
+      - docs/exports/cbi_observed.json
       - pyproject.toml
       - requirements.txt
-      - cbb/export/templates/**
+      - README.md
+      - web/**
 
 concurrency:
   group: atlas-basketball-sync
@@ -22,35 +25,65 @@ permissions:
   id-token: write
 
 jobs:
-  sync_and_deploy:
+  sync-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout Repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Install data sync dependencies
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -e .
+          python -m pip install --upgrade pip
+          python -m pip install 'beautifulsoup4>=4.12.0'
 
-      - name: Run CBB Sync and Build
-        run: |
-          python -m cbb sync
+      - name: Refresh observed source snapshots
+        run: python -m cbb sync
 
-      - name: Commit and Push Updated Data
+      - name: Commit updated source snapshots
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add index.html docs/
+          git add docs/exports/nbb_observed.json docs/exports/cbi_observed.json
           if git diff --staged --quiet; then
-            echo "No new CBB/NBB data to commit"
+            echo "Observed source snapshots are unchanged"
           else
-            git commit -m "Auto sync: CBB & NBB stats update $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git commit -m "Update observed scouting data $(date -u +'%Y-%m-%d %H:%M UTC')"
             git push origin HEAD:main
           fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Build Atlas
+        working-directory: web
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: npm run build
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: web/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
