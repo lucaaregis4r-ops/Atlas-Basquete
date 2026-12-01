@@ -2,6 +2,7 @@ import { ArrowUpDown, Search, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { AthleteRecord, MetricId, SeasonDataset } from "../types/data";
 import { formatNumber, getSourceType } from "../lib/scouting";
+import { getAthleteShootingRates, type AthleteRateKey } from "../lib/analytics";
 
 interface AthletesViewProps {
   dataset: SeasonDataset;
@@ -10,7 +11,7 @@ interface AthletesViewProps {
 
 interface AthleteColumn {
   label: string;
-  sortKey: MetricId | "games";
+  sortKey: MetricId | AthleteRateKey | "games";
   value: (athlete: AthleteRecord) => string;
 }
 
@@ -29,6 +30,19 @@ function soloStat(athlete: AthleteRecord, key: MetricId, digits = 0): string {
   return formatNumber(metricValue(athlete, key), digits);
 }
 
+function rateStat(athlete: AthleteRecord, key: AthleteRateKey): string {
+  const value = getAthleteShootingRates(athlete)[key];
+  return value === undefined ? "—" : `${formatNumber(value * 100, 1)}%`;
+}
+
+function sortValue(athlete: AthleteRecord, key: MetricId | AthleteRateKey | "games"): number | undefined {
+  if (key === "games") return athlete.games ?? undefined;
+  if (["fg_pct", "efg_pct", "ts_pct", "three_pct", "free_throw_pct", "three_attempt_rate"].includes(key)) {
+    return getAthleteShootingRates(athlete)[key as AthleteRateKey];
+  }
+  return metricValue(athlete, key as MetricId);
+}
+
 export function AthletesView({ dataset, teamId }: AthletesViewProps) {
   const [search, setSearch] = useState("");
   const source = getSourceType(dataset.competition_id);
@@ -38,6 +52,11 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
     { label: "2P C / T", sortKey: "two_made_per_game", value: (athlete) => statPair(athlete, "two_made_per_game", "two_attempted_per_game", 1) },
     { label: "3P C / T", sortKey: "three_made_per_game", value: (athlete) => statPair(athlete, "three_made_per_game", "three_attempted_per_game", 1) },
     { label: "LL C / T", sortKey: "free_throws_made_per_game", value: (athlete) => statPair(athlete, "free_throws_made_per_game", "free_throws_attempted_per_game", 1) },
+    { label: "eFG%", sortKey: "efg_pct", value: (athlete) => rateStat(athlete, "efg_pct") },
+    { label: "TS%", sortKey: "ts_pct", value: (athlete) => rateStat(athlete, "ts_pct") },
+    { label: "3P%", sortKey: "three_pct", value: (athlete) => rateStat(athlete, "three_pct") },
+    { label: "LL%", sortKey: "free_throw_pct", value: (athlete) => rateStat(athlete, "free_throw_pct") },
+    { label: "3PA/FGA", sortKey: "three_attempt_rate", value: (athlete) => rateStat(athlete, "three_attempt_rate") },
   ] : [
     { label: "PTS", sortKey: "points_total", value: (athlete) => soloStat(athlete, "points_total") },
     { label: "REB", sortKey: "rebounds_total", value: (athlete) => soloStat(athlete, "rebounds_total") },
@@ -46,8 +65,13 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
     { label: "2P C / T", sortKey: "two_made_total", value: (athlete) => statPair(athlete, "two_made_total", "two_attempted_total") },
     { label: "3P C / T", sortKey: "three_made_total", value: (athlete) => statPair(athlete, "three_made_total", "three_attempted_total") },
     { label: "LL C / T", sortKey: "free_throws_made_total", value: (athlete) => statPair(athlete, "free_throws_made_total", "free_throws_attempted_total") },
+    { label: "eFG%", sortKey: "efg_pct", value: (athlete) => rateStat(athlete, "efg_pct") },
+    { label: "TS%", sortKey: "ts_pct", value: (athlete) => rateStat(athlete, "ts_pct") },
+    { label: "3P%", sortKey: "three_pct", value: (athlete) => rateStat(athlete, "three_pct") },
+    { label: "LL%", sortKey: "free_throw_pct", value: (athlete) => rateStat(athlete, "free_throw_pct") },
+    { label: "3PA/FGA", sortKey: "three_attempt_rate", value: (athlete) => rateStat(athlete, "three_attempt_rate") },
   ];
-  const [sortKey, setSortKey] = useState<MetricId | "games">(columns[0]?.sortKey ?? "games");
+  const [sortKey, setSortKey] = useState<MetricId | AthleteRateKey | "games">(columns[0]?.sortKey ?? "games");
   const effectiveSortKey = sortKey === "games" || columns.some((column) => column.sortKey === sortKey)
     ? sortKey
     : columns[0]?.sortKey ?? "games";
@@ -58,8 +82,8 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
       .filter((athlete) => !teamId || athlete.team_id === teamId)
       .filter((athlete) => !needle || `${athlete.name} ${athlete.team}`.toLocaleLowerCase("pt-BR").includes(needle))
       .sort((a, b) => {
-        const aValue = effectiveSortKey === "games" ? a.games ?? undefined : metricValue(a, effectiveSortKey);
-        const bValue = effectiveSortKey === "games" ? b.games ?? undefined : metricValue(b, effectiveSortKey);
+        const aValue = sortValue(a, effectiveSortKey);
+        const bValue = sortValue(b, effectiveSortKey);
         if (aValue === undefined) return bValue === undefined ? a.name.localeCompare(b.name, "pt-BR") : 1;
         if (bValue === undefined) return -1;
         return bValue - aValue || a.name.localeCompare(b.name, "pt-BR");
@@ -84,7 +108,7 @@ export function AthletesView({ dataset, teamId }: AthletesViewProps) {
           <label className="sort-select">
             <ArrowUpDown size={15} aria-hidden="true" />
             <span className="visually-hidden">Ordenar atletas por</span>
-            <select value={effectiveSortKey} onChange={(event) => setSortKey(event.target.value as MetricId | "games")}>
+              <select value={effectiveSortKey} onChange={(event) => setSortKey(event.target.value as MetricId | AthleteRateKey | "games")}>
               <option value="games">Jogos registrados</option>
               {columns.map((column) => <option value={column.sortKey} key={column.sortKey}>{column.label}</option>)}
             </select>

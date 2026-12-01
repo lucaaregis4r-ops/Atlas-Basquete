@@ -4,7 +4,9 @@ import { CompetitionControls } from "./components/CompetitionControls";
 import { SectionNav, type Section } from "./components/SectionNav";
 import { StatusMessage } from "./components/StatusMessage";
 import { AthletesView } from "./views/AthletesView";
+import { EfficiencyView } from "./views/EfficiencyView";
 import { GamesView } from "./views/GamesView";
+import { PredictionsView } from "./views/PredictionsView";
 import { ShotsView } from "./views/ShotsView";
 import { SummaryView } from "./views/SummaryView";
 import { TeamsView } from "./views/TeamsView";
@@ -90,13 +92,14 @@ export default function App() {
 
   const shotsFile = seasonReference?.shots_file;
   const cachedShots = shotsFile ? shotCache[shotsFile] : undefined;
+  const usesShotData = activeSection === "arremessos" || activeSection === "eficiencia";
   const datasetTimestamp = season ? Date.parse(season.updated_at) : Number.NaN;
   const dataAgeDays = Number.isFinite(datasetTimestamp)
     ? Math.max(0, Math.floor((Date.now() - datasetTimestamp) / 86_400_000))
     : null;
   const datasetOutdated = dataAgeDays !== null && dataAgeDays > 7;
   useEffect(() => {
-    if (activeSection !== "arremessos" || !shotsFile || cachedShots) return;
+    if (!usesShotData || !shotsFile || cachedShots) return;
     let active = true;
     setShotErrors((current) => { const next = { ...current }; delete next[shotsFile]; return next; });
     fetchShots(shotsFile)
@@ -107,11 +110,11 @@ export default function App() {
         if (active) setShotErrors((current) => ({ ...current, [shotsFile]: error instanceof Error ? error.message : "Falha ao carregar os arremessos." }));
       });
     return () => { active = false; };
-  }, [activeSection, shotsFile, cachedShots, shotRetry]);
+  }, [usesShotData, shotsFile, cachedShots, shotRetry]);
 
   const selectedShots = shotsFile ? shotCache[shotsFile] : undefined;
   const selectedShotError = shotsFile ? shotErrors[shotsFile] : undefined;
-  const shotsLoading = activeSection === "arremessos" && Boolean(shotsFile && !selectedShots && !selectedShotError);
+  const shotsLoading = usesShotData && Boolean(shotsFile && !selectedShots && !selectedShotError);
 
   function changeCompetition(id: string) {
     const next = manifest?.competitions.find((item) => item.id === id);
@@ -178,12 +181,12 @@ export default function App() {
           <aside className="methodology-panel" id="methodology-panel">
             <div>
               <h2>O que o Atlas mostra</h2>
-              <p>O Atlas organiza placares, relatórios públicos da LNB e súmulas individuais do CBI. Cada número acompanha sua amostra. A cobertura pode variar por jogo, atleta e competição.</p>
-            </div>
-            <ul>
-              <li>Não projeta placares, escalações ou utilização.</li>
-              <li>Arremessos só aparecem quando a fonte publica coordenadas.</li>
-              <li>Ausência de informação aparece como indisponível, nunca como zero.</li>
+            <p>O Atlas organiza placares, relatórios públicos da LNB e súmulas individuais do CBI. Cada número acompanha sua amostra. As projeções usam apenas os placares publicados e variam conforme a cobertura de cada competição.</p>
+          </div>
+          <ul>
+            <li>As projeções são exploratórias; não incluem escalações, lesões ou utilização.</li>
+            <li>Arremessos só aparecem quando a fonte publica coordenadas.</li>
+            <li>Ausência de informação aparece como indisponível, nunca como zero.</li>
             </ul>
             <button className="methodology-close" type="button" onClick={() => setShowMethodology(false)}>Fechar</button>
           </aside>
@@ -204,9 +207,11 @@ export default function App() {
             <div id="active-panel">
               {activeSection === "resumo" && <SummaryView dataset={season} competition={competition} teamId={teamId} compareTeamId={compareTeamId} onSectionChange={setActiveSection} />}
               {activeSection === "equipes" && <TeamsView dataset={season} teamId={teamId} onSelectTeam={changeTeam} />}
+              {activeSection === "eficiencia" && <EfficiencyView dataset={season} teamId={teamId} shots={selectedShots} shotsLoading={shotsLoading} shotsError={selectedShotError} retryShots={retryShots} />}
               {activeSection === "arremessos" && <ShotsView dataset={season} teamId={teamId} shots={selectedShots} shotsLoading={shotsLoading} shotsError={selectedShotError} retryShots={retryShots} />}
               {activeSection === "atletas" && <AthletesView dataset={season} teamId={teamId} />}
               {activeSection === "jogos" && <GamesView dataset={season} teamId={teamId} />}
+              {activeSection === "previsoes" && <PredictionsView dataset={season} teamId={teamId} />}
             </div>
           )}
         </main>

@@ -297,6 +297,35 @@ table { font-variant-numeric: tabular-nums; }
 .table-empty { margin: 0; padding: 25px 16px; color: var(--ink-muted); text-align: center; font-size: 13px; }
 .table-explainer { max-width: 78ch; margin: -8px 0 12px; color: var(--ink-muted); font-size: 12px; }
 
+.analytics-view { display: grid; gap: 25px; }
+.analytics-view > .page-heading { margin-bottom: 0; }
+.analytics-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.analytics-kpi { display: grid; min-width: 0; gap: 4px; padding: 17px 19px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.analytics-kpi > span { color: var(--ink-muted); font-size: 11px; }
+.analytics-kpi strong { color: var(--ink); font-size: 27px; font-weight: 500; letter-spacing: -.02em; }
+.analytics-kpi small { color: var(--ink-muted); font-size: 11px; }
+.analytics-kpis--compact .analytics-kpi { min-height: 93px; padding: 13px 16px; }
+.analytics-kpis--compact .analytics-kpi strong { font-size: 22px; }
+.analytics-kpis--compact .analytics-kpi__text { font-size: 17px; }
+.analytics-positive { color: var(--turquoise) !important; }
+.analytics-negative { color: var(--coral) !important; }
+.analytics-section { min-width: 0; }
+.analytics-section .section-heading { margin-bottom: 12px; }
+.analytics-section .section-heading > svg { flex: 0 0 auto; color: var(--turquoise); }
+.analytics-table-scroll { margin-top: 12px; }
+.analytics-table { min-width: 1040px; }
+.analytics-table th[scope="row"] { min-width: 180px; color: var(--ink); font-weight: 500; }
+.analytics-table td { white-space: nowrap; }
+.analytics-table .is-selected { background: #1a2c38; }
+.efficiency-table { min-width: 1210px; }
+.projection-score { color: var(--ink) !important; font-weight: 600; }
+.analytics-method-note { max-width: 95ch; margin: 0; padding: 13px 15px; border-left: 2px solid var(--turquoise); background: var(--surface-inset); color: var(--ink-muted); font-size: 11px; }
+.analytics-method-note strong { color: var(--ink-soft); font-weight: 600; }
+.efficiency-definitions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-top: 18px; }
+.efficiency-definitions > div { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 8px; color: var(--ink-muted); font-size: 11px; }
+.efficiency-definitions svg { flex: 0 0 auto; margin-top: 1px; color: var(--turquoise); }
+.efficiency-definitions strong { color: var(--ink-soft); font-weight: 600; }
+
 .text-button { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; gap: 7px; padding: 0 2px; border: 0; background: transparent; color: var(--turquoise); cursor: pointer; text-decoration: none; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .text-button:hover { color: var(--ink); }
 .team-prompt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 28px 27px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
@@ -340,7 +369,7 @@ table { font-variant-numeric: tabular-nums; }
 .athlete-sample-line span:first-child { display: inline-flex; align-items: center; gap: 7px; }
 .athlete-sample-line svg { color: var(--turquoise); }
 .athlete-data-note { margin: 9px 0 0; color: var(--ink-muted); font-size: 11px; }
-.athlete-table { min-width: 820px; }
+.athlete-table { min-width: 1380px; }
 .athlete-table th[scope="row"] { min-width: 190px; color: var(--ink); font-weight: 500; }
 .athlete-table td { white-space: nowrap; }
 .athlete-table thead th { text-align: right; }
@@ -463,6 +492,11 @@ table { font-variant-numeric: tabular-nums; }
   .table-tools, .game-tools { flex-wrap: wrap; justify-content: flex-start; margin-top: 13px; }
   .search-field { min-width: 0; width: min(100%, 280px); }
   .athlete-sample-line { flex-direction: column; gap: 5px; }
+  .analytics-view { gap: 20px; }
+  .analytics-kpis { grid-template-columns: 1fr; gap: 9px; }
+  .analytics-kpi { padding: 14px 15px; }
+  .analytics-kpi strong { font-size: 24px; }
+  .efficiency-definitions { grid-template-columns: 1fr; gap: 8px; }
   .shot-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shot-controls label { min-width: 0; }
   .shot-controls label:first-child { grid-column: span 2; }

@@ -1,15 +1,17 @@
 import { useRef } from "react";
 import type { KeyboardEvent } from "react";
-import { Activity, Crosshair, Rows3, Trophy, UsersRound } from "lucide-react";
+import { Activity, Crosshair, Percent, Rows3, TrendingUp, Trophy, UsersRound } from "lucide-react";
 
-export type Section = "resumo" | "equipes" | "arremessos" | "atletas" | "jogos";
+export type Section = "resumo" | "equipes" | "eficiencia" | "arremessos" | "atletas" | "jogos" | "previsoes";
 
 const sections: { id: Section; label: string; icon: typeof Trophy }[] = [
   { id: "resumo", label: "Resumo", icon: Trophy },
   { id: "equipes", label: "Equipes", icon: UsersRound },
+  { id: "eficiencia", label: "Eficiência", icon: Percent },
   { id: "arremessos", label: "Arremessos", icon: Crosshair },
   { id: "atletas", label: "Atletas", icon: Activity },
   { id: "jogos", label: "Jogos", icon: Rows3 },
+  { id: "previsoes", label: "Previsões", icon: TrendingUp },
 ];
 
 interface SectionNavProps {
