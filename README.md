@@ -60,9 +60,7 @@ Se uma coleta falhar, o último snapshot válido da fonte permanece disponível.
 
 ## Publicação
 
-O workflow `.github/workflows/daily_sync.yml` executa a sincronização quatro vezes ao dia e também pode ser iniciado manualmente. Ele instala os coletores, preserva e versiona somente os snapshots observados, constrói o frontend com `npm ci` e publica `web/dist` como artefato do GitHub Pages. Os dados de apresentação são gerados durante a execução e não são commitados.
-
-Para o primeiro deploy desta arquitetura, configure a origem em **GitHub → Settings → Pages → Build and deployment → Source → GitHub Actions**. O workflow não altera configurações do repositório. O caminho base do Vite usa o nome do repositório (`/Atlas-Basquete/`) em Actions e `/` no desenvolvimento local.
+O workflow `.github/workflows/daily_sync.yml` executa a sincronização quatro vezes ao dia e também pode ser iniciado manualmente. Ele instala os coletores, atualiza os snapshots observados, constrói o frontend e publica os mesmos arquivos compilados na raiz e em `docs/`. Isso mantém compatibilidade com a origem de Pages já configurada no repositório; o caminho base do Vite usa `/Atlas-Basquete/` na publicação e `/` no desenvolvimento local.
 
 ## Estrutura
 

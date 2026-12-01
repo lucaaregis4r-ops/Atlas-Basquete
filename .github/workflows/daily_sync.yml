@@ -1,4 +1,4 @@
-name: Sync observed data and deploy Atlas
+name: Sync observed data and publish Atlas
 
 on:
   schedule:
@@ -21,15 +21,10 @@ concurrency:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 jobs:
-  sync-and-deploy:
+  sync-and-publish:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -39,25 +34,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install data sync dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install 'beautifulsoup4>=4.12.0'
+      - name: Install data sync dependency
+        run: python -m pip install 'beautifulsoup4>=4.12.0'
 
-      - name: Refresh observed source snapshots
+      - name: Refresh observed data and export the site package
         run: python -m cbb sync
-
-      - name: Commit updated source snapshots
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add docs/exports/nbb_observed.json docs/exports/cbi_observed.json
-          if git diff --staged --quiet; then
-            echo "Observed source snapshots are unchanged"
-          else
-            git commit -m "Update observed scouting data $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git push origin HEAD:main
-          fi
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -76,14 +57,18 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: npm run build
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: web/dist
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish to the repository Pages source
+        run: |
+          mkdir -p docs
+          cp -a web/dist/. .
+          cp -a web/dist/. docs/
+          touch .nojekyll docs/.nojekyll
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add -- .nojekyll index.html assets data docs/.nojekyll docs/index.html docs/assets docs/data docs/exports/nbb_observed.json docs/exports/cbi_observed.json
+          if git diff --staged --quiet; then
+            echo "Published files and observed snapshots are unchanged"
+          else
+            git commit -m "Publish Atlas scouting app $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push origin HEAD:main
+          fi

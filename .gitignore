@@ -9,6 +9,7 @@ __pycache__/
 data/raw/
 .DS_Store
 .env
+logs/
 web/node_modules/
 web/dist/
 web/public/data/

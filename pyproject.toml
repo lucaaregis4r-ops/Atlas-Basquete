@@ -25,6 +25,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+forecast = [
+    "chronos-forecasting>=2.0.0",
+    "torch>=2.2.0",
+    "pandas[pyarrow]>=2.0.0"
+]
 dev = [
     "pytest>=8.0.0",
     "playwright>=1.40.0"
@@ -34,5 +39,4 @@ dev = [
 cbb = "cbb.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["cbb", "cbb.*"]
-exclude = ["data", "data.*"]
+include = ["cbb*"]

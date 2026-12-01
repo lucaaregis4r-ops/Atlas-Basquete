@@ -4,8 +4,9 @@ The product CLI and GitHub Pages workflow use ``site_data`` and the Vite
 application. This module is not part of the production export path.
 """
 import json
+import os
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 
 from cbb.config import DOCS_DIR, EXPORTS_DIR, BASE_DIR
 from cbb.metric_definitions import METRIC_CATALOG
@@ -14,6 +15,54 @@ from cbb.analysis.markov_possession import BasketballMarkovModel, TRANSIENT_STAT
 from cbb.analysis.four_factors import compute_cohort_four_factors
 from cbb.extractors.lnb_observed import SNAPSHOT_PATH
 from cbb.extractors.cbi_observed import SNAPSHOT_PATH as CBI_SNAPSHOT_PATH
+from cbb.database.repository import default_repo
+
+
+def build_forecasts_payload(
+    entity_type: Optional[str] = None,
+    season: Optional[str] = None,
+    repo: Any = None,
+) -> Dict[str, Any]:
+    """Structure stored Chronos-2 forecasts for API and dashboard consumption."""
+    active_repo = repo or default_repo
+    rows = active_repo.get_forecasts(entity_type=entity_type, season=season)
+
+    if not rows and repo is None and entity_type is None and season is None:
+        forecasts_file = EXPORTS_DIR / "forecasts.json"
+        if forecasts_file.exists():
+            try:
+                cached = json.loads(forecasts_file.read_text(encoding="utf-8"))
+                if isinstance(cached, dict) and cached.get("count", 0) > 0:
+                    return cached
+            except Exception:
+                pass
+
+    grouped: Dict[str, Dict[str, Dict[str, list]]] = {"team": {}, "player": {}}
+    model_id = None
+    generated_at = None
+
+    for r in rows:
+        etype = r["entity_type"]
+        eid = r["entity_id"]
+        metric = r["metric"]
+        model_id = model_id or r.get("model_id")
+        generated_at = generated_at or r.get("generated_at")
+
+        grouped.setdefault(etype, {}).setdefault(eid, {}).setdefault(metric, []).append({
+            "step": r["horizon_step"],
+            "target_date": r.get("target_date"),
+            "p10": r.get("p10"),
+            "p50": r.get("p50"),
+            "p90": r.get("p90"),
+        })
+
+    return {
+        "model_id": model_id or "amazon/chronos-2",
+        "generated_at": generated_at,
+        "count": len(rows),
+        "teams": grouped.get("team", {}),
+        "players": grouped.get("player", {}),
+    }
 
 def generate_master_payload() -> Dict[str, Any]:
     """
@@ -155,6 +204,7 @@ def generate_master_payload() -> Dict[str, Any]:
         "all_shots": all_shots,
         "hexbins": hexbins,
         "matches": sample_matches,
+        "forecasts": build_forecasts_payload(),
         "hall_of_fame": hall_of_fame,
         "metric_catalog": METRIC_CATALOG,
         "transient_states": TRANSIENT_STATES,
@@ -178,6 +228,7 @@ def export_dashboard(target_html_path: Path = None):
     (EXPORTS_DIR / "teams_advanced.json").write_text(json.dumps(data["teams"], ensure_ascii=False, indent=2), encoding="utf-8")
     (EXPORTS_DIR / "players_advanced.json").write_text(json.dumps(data["players"], ensure_ascii=False, indent=2), encoding="utf-8")
     (EXPORTS_DIR / "markov_models.json").write_text(json.dumps(data["markov_models"], ensure_ascii=False, indent=2), encoding="utf-8")
+    (EXPORTS_DIR / "forecasts.json").write_text(json.dumps(data["forecasts"], ensure_ascii=False, indent=2), encoding="utf-8")
     (EXPORTS_DIR / "metric_catalog.json").write_text(json.dumps(data["metric_catalog"], ensure_ascii=False, indent=2), encoding="utf-8")
     
     # Touch .nojekyll
