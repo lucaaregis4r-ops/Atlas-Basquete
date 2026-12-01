@@ -32,6 +32,7 @@ Users choose a competition and season, select a team, optionally compare another
 - Python collectors maintain the official LNB and CBI/Go Champs source snapshots and preserve known data when an upstream refresh fails.
 - Data availability varies by competition and season. Unknown values remain unavailable; they are not replaced with zero or league averages.
 - The current source data includes NBB/LNB schedules, published season athlete averages, partial LNB event and shot records, and partial CBI game box scores.
+- For teams with LNB shot reports, the app summarizes observed shot selection by approximate court zone and period, with coverage and optional opponent comparison visible.
 - The app does not forecast outcomes, derive unsupported possession or four-factor metrics, or invent shot coordinates.
 - Primary UI labels and guidance are in Brazilian Portuguese.
 

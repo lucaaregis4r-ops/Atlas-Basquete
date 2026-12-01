@@ -8,7 +8,7 @@
 
 1. Escolha a competição e a temporada; o Atlas abre por padrão o recorte mais recente com placares finais.
 2. Escolha a equipe em foco e, se quiser, uma segunda equipe para comparar.
-3. Navegue por **Resumo**, **Equipes**, **Arremessos**, **Atletas** e **Jogos**. A equipe e a temporada permanecem selecionadas entre as áreas.
+3. Navegue por **Resumo**, **Equipes**, **Arremessos**, **Atletas** e **Jogos**. Em Arremessos, consulte o mapa e, quando houver coordenadas, o perfil por zona e período; uma segunda equipe selecionada pode ser comparada. A equipe e a temporada permanecem selecionadas entre as áreas.
 4. Abra o link de origem de um jogo para conferir o registro publicado.
 
 A navegação horizontal compacta se inspira no padrão de abas do Simulador do Brasileirão. O Atlas usa identidade e conteúdo próprios.
@@ -18,6 +18,7 @@ A navegação horizontal compacta se inspira no padrão de abas do Simulador do 
 - **NBB e LDB:** placares descobertos nas tabelas da LNB, parciais de períodos e relatórios consultados. O Atlas usa médias de temporada publicadas pela LNB e mapeia tentativas apenas nos jogos cujos relatórios passaram pela conferência existente.
 - **CBI:** calendários, placares e súmulas individuais da plataforma Go Champs/CBB. Um boxscore só entra após conferência dos totais dos dois lados com o placar final. Estatísticas de atleta somam apenas jogos disputados em súmulas conferidas; elas não equivalem à temporada completa. Rebotes, assistências e desperdícios ficam indisponíveis enquanto a captura os informar como zero para todos os atletas.
 - **Coordenadas:** a LNB publica posições relativas em parte dos relatórios. O CBI não publica posição de arremessos, então não há mapa de quadra nessa fonte.
+- **Leitura tática:** as zonas de arremesso são aproximadas a partir da quadra publicada. As análises descrevem os relatórios disponíveis e não identificam posses, jogadas ensaiadas ou marcações defensivas.
 - **Amostras:** cobertura varia por temporada, equipe, jogo e atleta. O Resumo mostra cobertura da competição, e a tabela de Jogos marca os registros encontrados por partida.
 
 O produto apresenta somente registros observados e resultados descritivos. Não prevê placares, vencedores, escalações ou utilização. Dados ausentes aparecem como indisponíveis; não são completados com zero, média genérica ou conteúdo ilustrativo.

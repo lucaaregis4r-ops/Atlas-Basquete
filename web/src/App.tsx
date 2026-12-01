@@ -208,7 +208,7 @@ export default function App() {
               {activeSection === "resumo" && <SummaryView dataset={season} competition={competition} teamId={teamId} compareTeamId={compareTeamId} onSectionChange={setActiveSection} />}
               {activeSection === "equipes" && <TeamsView dataset={season} teamId={teamId} onSelectTeam={changeTeam} />}
               {activeSection === "eficiencia" && <EfficiencyView dataset={season} teamId={teamId} shots={selectedShots} shotsLoading={shotsLoading} shotsError={selectedShotError} retryShots={retryShots} />}
-              {activeSection === "arremessos" && <ShotsView dataset={season} teamId={teamId} shots={selectedShots} shotsLoading={shotsLoading} shotsError={selectedShotError} retryShots={retryShots} />}
+              {activeSection === "arremessos" && <ShotsView dataset={season} teamId={teamId} compareTeamId={compareTeamId} shots={selectedShots} shotsLoading={shotsLoading} shotsError={selectedShotError} retryShots={retryShots} />}
               {activeSection === "atletas" && <AthletesView dataset={season} teamId={teamId} />}
               {activeSection === "jogos" && <GamesView dataset={season} teamId={teamId} />}
               {activeSection === "previsoes" && <PredictionsView dataset={season} teamId={teamId} />}

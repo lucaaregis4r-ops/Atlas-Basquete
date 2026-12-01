@@ -1,12 +1,14 @@
 import { Crosshair, MapPinOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ShotCourt } from "../components/ShotCourt";
+import { ShotTacticalAnalysis, type TeamShotSample } from "../components/ShotTacticalAnalysis";
 import type { AthleteRecord, GameRecord, SeasonDataset, SeasonShots, ShotRecord } from "../types/data";
 import { formatDate, formatNumber } from "../lib/scouting";
 
 interface ShotsViewProps {
   dataset: SeasonDataset;
   teamId: string;
+  compareTeamId?: string;
   shots?: SeasonShots;
   shotsLoading: boolean;
   shotsError?: string;
@@ -16,6 +18,10 @@ interface ShotsViewProps {
 interface GameShotSet {
   game: GameRecord;
   shots: ShotRecord[];
+}
+
+function tacticalSample(sets: GameShotSet[]): TeamShotSample[] {
+  return sets.map(({ game, shots: gameShots }) => ({ gameId: game.id, shots: gameShots }));
 }
 
 function teamShotSets(dataset: SeasonDataset, seasonShots: SeasonShots | undefined, teamId: string): GameShotSet[] {
@@ -56,13 +62,17 @@ function CbiShootingSummary({ athletes }: { athletes: AthleteRecord[] }) {
   );
 }
 
-export function ShotsView({ dataset, teamId, shots, shotsLoading, shotsError, retryShots }: ShotsViewProps) {
+export function ShotsView({ dataset, teamId, compareTeamId, shots, shotsLoading, shotsError, retryShots }: ShotsViewProps) {
   const [period, setPeriod] = useState("all");
   const [shotType, setShotType] = useState("all");
   const [result, setResult] = useState("all");
   const allSets = useMemo(() => teamShotSets(dataset, shots, teamId), [dataset, shots, teamId]);
+  const comparisonSets = useMemo(() => teamShotSets(dataset, shots, compareTeamId ?? ""), [dataset, shots, compareTeamId]);
+  const tacticalSampleForTeam = useMemo(() => tacticalSample(allSets), [allSets]);
+  const tacticalComparisonSample = useMemo(() => tacticalSample(comparisonSets), [comparisonSets]);
   const allShots = allSets.flatMap(({ shots: gameShots }) => gameShots);
   const team = dataset.teams.find((item) => item.id === teamId);
+  const comparisonTeam = dataset.teams.find((item) => item.id === compareTeamId);
   const isCbi = dataset.competition_id !== "nbb" && dataset.competition_id !== "ldb";
   const coveredGameIds = new Set(allSets.map(({ game }) => game.id));
   const availableCount = allShots.length;
@@ -78,8 +88,8 @@ export function ShotsView({ dataset, teamId, shots, shotsLoading, shotsError, re
     <section className="view-panel shots-view" id="active-panel" role="tabpanel" aria-labelledby="tab-arremessos" tabIndex={0}>
       <div className="page-heading">
         <div>
-          <h1>Arremessos</h1>
-          <p>{team ? `${team.name} · ${dataset.competition_name} · ${dataset.season_id}` : "Selecione uma equipe para consultar os registros de finalização."}</p>
+          <h1>Arremessos e leitura tática</h1>
+          <p>{team ? `${team.name} · ${dataset.competition_name} · ${dataset.season_id}` : "Selecione uma equipe para consultar o perfil de finalização."}</p>
         </div>
         {team && <span className="page-heading__date"><Crosshair size={16} aria-hidden="true" /> Dados por partida</span>}
       </div>
@@ -115,6 +125,13 @@ export function ShotsView({ dataset, teamId, shots, shotsLoading, shotsError, re
         </div>
       ) : (
         <>
+          <ShotTacticalAnalysis
+            teamName={team.name}
+            teamSample={tacticalSampleForTeam}
+            comparisonName={comparisonTeam?.name}
+            comparisonSample={tacticalComparisonSample}
+          />
+
           <div className="shot-controls">
             <label><span>Período</span><select value={period} onChange={(event) => setPeriod(event.target.value)}><option value="all">Todos</option><option value="1">1º período</option><option value="2">2º período</option><option value="3">3º período</option><option value="4">4º período</option><option value="extra">Prorrogação</option></select></label>
             <label><span>Arremesso</span><select value={shotType} onChange={(event) => setShotType(event.target.value)}><option value="all">2 e 3 pontos</option><option value="2">2 pontos</option><option value="3">3 pontos</option></select></label>
