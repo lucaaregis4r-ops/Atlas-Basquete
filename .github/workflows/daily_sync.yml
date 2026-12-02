@@ -2,7 +2,10 @@ name: Sync observed data and publish Atlas
 
 on:
   schedule:
-    - cron: '0 0,6,12,18 * * *'
+    - cron: '0 0 * * *'
+    - cron: '0 6 * * *'
+    - cron: '0 12 * * *'
+    - cron: '0 18 * * *'
   workflow_dispatch:
   push:
     paths:
@@ -13,6 +16,7 @@ on:
       - pyproject.toml
       - requirements.txt
       - README.md
+      - PRODUCT.md
       - web/**
 
 concurrency:
@@ -39,6 +43,37 @@ jobs:
 
       - name: Refresh observed data and export the site package
         run: python -m cbb sync
+
+      - name: Restore the last published NBB forecast
+        id: restore_forecast
+        run: |
+          mkdir -p web/public/data/forecasts
+          if [ -f docs/data/forecasts/nbb.json ]; then
+            cp docs/data/forecasts/nbb.json web/public/data/forecasts/nbb.json
+            echo "has_previous_forecast=true" >> "$GITHUB_OUTPUT"
+          elif [ -f data/forecasts/nbb.json ]; then
+            cp data/forecasts/nbb.json web/public/data/forecasts/nbb.json
+            echo "has_previous_forecast=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_previous_forecast=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache Chronos-2 model
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || (github.event_name == 'push' && steps.restore_forecast.outputs.has_previous_forecast != 'true') }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface/hub
+          key: chronos-2-${{ runner.os }}-amazon-chronos-2-v1
+
+      - name: Install Chronos-2 forecast dependencies
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || (github.event_name == 'push' && steps.restore_forecast.outputs.has_previous_forecast != 'true') }}
+        continue-on-error: true
+        run: python -m pip install -e '.[forecast]'
+
+      - name: Generate daily NBB forecasts
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || (github.event_name == 'push' && steps.restore_forecast.outputs.has_previous_forecast != 'true') }}
+        continue-on-error: true
+        run: python -m cbb forecast-nbb
 
       - name: Set up Node
         uses: actions/setup-node@v4

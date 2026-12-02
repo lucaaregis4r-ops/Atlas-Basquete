@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 from bs4 import BeautifulSoup
 
@@ -113,40 +114,76 @@ def fetch_url(url):
 
 
 def parse_schedule(html, competition):
-    """Read completed games from an official LNB schedule, not future fixtures."""
+    """Read completed and upcoming games from an official LNB schedule."""
     soup = BeautifulSoup(html, "html.parser")
     games = []
+    local_today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     for row in soup.select("tr"):
         id_cell = row.select_one("td.position_value[data-real-id]")
-        score = row.select_one("td.score_value a.match_score_relatorio")
+        score_cell = row.select_one("td.score_value")
+        score_link = score_cell.select_one("a.match_score_relatorio") if score_cell else None
         home = row.select_one("td.home_team_value .team-shortname")
         away = row.select_one("td.visitor_team_value .team-shortname")
-        date = row.select_one("td.date_value span")
+        date = row.select_one("td.date_value")
         season = row.select_one("td.champ_value")
-        if not all((id_cell, score, home, away, date, season)):
+        if not all((id_cell, score_cell, home, away, date, season)):
             continue
-        home_score, away_score = score.select_one("span.home"), score.select_one("span.away")
-        if not home_score or not away_score:
-            continue
-        a, b = home_score.get_text(strip=True), away_score.get_text(strip=True)
-        if not a.isdigit() or not b.isdigit() or (int(a) == 0 and int(b) == 0):
+        date_text = date.get_text(" ", strip=True)
+        date_match = re.search(r"\b(\d{2}/\d{2}/\d{4})\b", date_text)
+        if not date_match:
             continue
         try:
-            day = datetime.strptime(date.get_text(strip=True), "%d/%m/%Y").date().isoformat()
+            local_day = datetime.strptime(date_match.group(1), "%d/%m/%Y").date()
         except ValueError:
             continue
-        raw_href = (score.get("href") or "").strip()
-        report_available = bool(raw_href and raw_href != "#")
-        href = urljoin(TABLES[competition], raw_href if report_available else "")
+        time_match = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", date_text)
+        if not time_match:
+            time_match = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", row.get_text(" ", strip=True))
+        scheduled_time = None
+        if time_match:
+            scheduled_time = f"{int(time_match.group(1)):02d}:{time_match.group(2)}"
+
+        score_pair = None
+        home_score = score_cell.select_one("span.home")
+        away_score = score_cell.select_one("span.away")
+        if home_score and away_score:
+            a, b = home_score.get_text(strip=True), away_score.get_text(strip=True)
+            if a.isdigit() and b.isdigit() and (int(a), int(b)) != (0, 0):
+                score_pair = [int(a), int(b)]
+        if score_pair is None:
+            score_match = re.search(r"\b(\d{1,3})\s*(?:x|×|[-–])\s*(\d{1,3})\b", score_cell.get_text(" ", strip=True), re.I)
+            if score_match and (int(score_match.group(1)), int(score_match.group(2))) != (0, 0):
+                score_pair = [int(score_match.group(1)), int(score_match.group(2))]
+
+        status = "final" if score_pair is not None else (
+            "scheduled" if local_day >= local_today else "unknown"
+        )
+        if status == "unknown":
+            continue
+        raw_href = (score_link.get("href") or "").strip() if score_link else ""
+        report_available = bool(status == "final" and raw_href and raw_href != "#")
+        href = urljoin(TABLES[competition], raw_href if raw_href and raw_href != "#" else "")
         if urlparse(href).hostname != "lnb.com.br":
             href, report_available = TABLES[competition], False
+
+        venue = None
+        venue_cell = row.select_one(
+            'td.venue_value, td.local_value, td.gym_value, td.arena_value, '
+            'td[class*="venue"], td[class*="local"], td[class*="gym"], td[class*="arena"]'
+        )
+        if venue_cell:
+            text = venue_cell.get_text(" ", strip=True)
+            if text and text not in {"-", "—", "N/A"}:
+                venue = text
         identifier = id_cell.get("data-real-id", "").strip()
         if not identifier or not home.get_text(strip=True) or not away.get_text(strip=True):
             continue
         games.append({"id": identifier, "competition": competition,
                       "season": season.get_text(strip=True).replace("/", "-"),
-                      "date": day, "teams": [home.get_text(" ", strip=True), away.get_text(" ", strip=True)],
-                      "score": [int(a), int(b)], "url": href, "report_available": report_available})
+                      "date": local_day.isoformat(), "scheduled_time": scheduled_time, "venue": venue,
+                      "teams": [home.get_text(" ", strip=True), away.get_text(" ", strip=True)],
+                      "score": score_pair, "status": status, "url": href,
+                      "report_available": report_available})
     return games
 
 
@@ -259,7 +296,10 @@ def _empty_report(game):
 
 def refresh_snapshot(cache_dir=None, include_history=False, max_reports=80):
     previous = json.loads(SNAPSHOT_PATH.read_text(encoding="utf-8")) if SNAPSHOT_PATH.exists() else {"games": []}
-    prior = {str(g["id"]): g for g in previous.get("games", [])}
+    def game_key(game):
+        return f"{game.get('competition', 'NBB')}:{game['id']}"
+
+    prior = {game_key(g): g for g in previous.get("games", [])}
     discovered, failures, archive_urls = [], [], []
     if cache_dir:
         discovered = json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
@@ -296,22 +336,28 @@ def refresh_snapshot(cache_dir=None, include_history=False, max_reports=80):
     games = {key: {**game, "competition": game.get("competition", "NBB")} for key, game in prior.items()}
     for game in discovered:
         game = {**game, "competition": game.get("competition", "NBB")}
-        key = str(game["id"])
+        key = game_key(game)
         old = games.get(key, {})
-        same = old.get("score") == game["score"] and old.get("teams") == game["teams"]
+        same = old.get("score") == game.get("score") and old.get("teams") == game["teams"]
         if same:
             merged = {**old, **game}
             merged.setdefault("play_by_play_events", None); merged.setdefault("boxscore", [None, None])
             merged.setdefault("players", {}); merged.setdefault("shots", [])
             games[key] = merged
         else:
-            games[key] = _empty_report(game)
+            merged = _empty_report(game)
+            if old.get("score") is None and game.get("score") is not None and game.get("status") == "final":
+                for field in ("shots", "players", "boxscore", "play_by_play_events", "report_checked_at", "report_error"):
+                    if field in old:
+                        merged[field] = old[field]
+            games[key] = merged
     # Older failures remain retryable but do not block new games forever.
     def has_report(g):
         return bool(g.get("report_checked_at") or g.get("shots") or g.get("play_by_play_events") is not None or any(g.get("boxscore") or []))
     candidates = sorted(games.values(), key=lambda g: (has_report(g),
                         g.get("report_checked_at") or "", -(int(g.get("date", "0000-00-00").replace("-", "") or 0))))
-    candidates = [g for g in candidates if g.get("report_available", True) and (not has_report(g) or g.get("report_error"))]
+    candidates = [g for g in candidates if g.get("status", "final") == "final"
+                  and g.get("report_available", True) and (not has_report(g) or g.get("report_error"))]
     candidates = candidates[:max(0, max_reports)]
     def read_report(game):
         try:
@@ -345,7 +391,7 @@ def refresh_snapshot(cache_dir=None, include_history=False, max_reports=80):
     write_snapshot()  # Results become durable before report downloads begin.
     with ThreadPoolExecutor(max_workers=3) as pool:
         for index, report in enumerate(pool.map(read_report, candidates), 1):
-            games[str(report["id"])] = report
+            games[game_key(report)] = report
             if index % 20 == 0:
                 write_snapshot()
                 print(f"LNB: {index}/{len(candidates)} relatórios processados", flush=True)

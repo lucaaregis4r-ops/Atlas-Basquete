@@ -10,9 +10,9 @@ import { PredictionsView } from "./views/PredictionsView";
 import { ShotsView } from "./views/ShotsView";
 import { SummaryView } from "./views/SummaryView";
 import { TeamsView } from "./views/TeamsView";
-import { fetchManifest, fetchSeason, fetchShots } from "./lib/data";
+import { fetchManifest, fetchNbbForecasts, fetchSeason, fetchShots } from "./lib/data";
 import { getInitialSelection, latestSeasonId } from "./lib/scouting";
-import type { Manifest, SeasonDataset, SeasonShots } from "./types/data";
+import type { Manifest, NbbForecastDataset, SeasonDataset, SeasonShots } from "./types/data";
 import { formatDate } from "./lib/scouting";
 
 export default function App() {
@@ -33,6 +33,10 @@ export default function App() {
   const [shotRetry, setShotRetry] = useState(0);
   const [shotCache, setShotCache] = useState<Record<string, SeasonShots>>({});
   const [shotErrors, setShotErrors] = useState<Record<string, string>>({});
+  const [nbbForecast, setNbbForecast] = useState<NbbForecastDataset>();
+  const [nbbForecastLoading, setNbbForecastLoading] = useState(false);
+  const [nbbForecastError, setNbbForecastError] = useState<string>();
+  const [nbbForecastRetry, setNbbForecastRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -111,6 +115,23 @@ export default function App() {
       });
     return () => { active = false; };
   }, [usesShotData, shotsFile, cachedShots, shotRetry]);
+
+  useEffect(() => {
+    if (activeSection !== "previsoes" || competitionId !== "nbb") {
+      setNbbForecastLoading(false);
+      return;
+    }
+    let active = true;
+    setNbbForecastLoading(true);
+    setNbbForecastError(undefined);
+    fetchNbbForecasts()
+      .then((value) => { if (active) setNbbForecast(value); })
+      .catch((error: unknown) => {
+        if (active) setNbbForecastError(error instanceof Error ? error.message : "Não foi possível carregar as previsões NBB.");
+      })
+      .finally(() => { if (active) setNbbForecastLoading(false); });
+    return () => { active = false; };
+  }, [activeSection, competitionId, nbbForecastRetry]);
 
   const selectedShots = shotsFile ? shotCache[shotsFile] : undefined;
   const selectedShotError = shotsFile ? shotErrors[shotsFile] : undefined;
@@ -211,7 +232,14 @@ export default function App() {
               {activeSection === "arremessos" && <ShotsView dataset={season} teamId={teamId} compareTeamId={compareTeamId} shots={selectedShots} shotsLoading={shotsLoading} shotsError={selectedShotError} retryShots={retryShots} />}
               {activeSection === "atletas" && <AthletesView dataset={season} teamId={teamId} />}
               {activeSection === "jogos" && <GamesView dataset={season} teamId={teamId} />}
-              {activeSection === "previsoes" && <PredictionsView dataset={season} teamId={teamId} />}
+              {activeSection === "previsoes" && <PredictionsView
+                dataset={season}
+                teamId={teamId}
+                nbbForecast={competitionId === "nbb" ? nbbForecast : undefined}
+                forecastLoading={competitionId === "nbb" && nbbForecastLoading}
+                forecastError={competitionId === "nbb" ? nbbForecastError : undefined}
+                onRetryForecast={() => setNbbForecastRetry((value) => value + 1)}
+              />}
             </div>
           )}
         </main>

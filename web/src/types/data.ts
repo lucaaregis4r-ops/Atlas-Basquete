@@ -107,6 +107,8 @@ export interface GameBoxscore {
 export interface GameRecord {
   id: string;
   date: string | null;
+  scheduled_time?: string | null;
+  venue?: string | null;
   home_team_id: string;
   home_team: string;
   away_team_id: string;
@@ -144,6 +146,71 @@ export interface SeasonDataset {
   teams: TeamRecord[];
   games: GameRecord[];
   athletes: AthleteRecord[];
+}
+
+export interface ForecastQuantiles {
+  p10: number;
+  p50: number;
+  p90: number;
+}
+
+export interface NbbGameForecast {
+  game_id: string;
+  date: string;
+  scheduled_time: string | null;
+  venue: string | null;
+  source_url: string | null;
+  home_team_id: string;
+  home_team: string;
+  away_team_id: string;
+  away_team: string;
+  home_points: ForecastQuantiles;
+  away_points: ForecastQuantiles;
+  home_sample_games: number;
+  away_sample_games: number;
+}
+
+export interface NbbForecastEvaluationRecord {
+  season_id: string;
+  game_id: string;
+  date: string;
+  generated_at: string;
+  model_id: string;
+  home_team_id: string;
+  home_team: string;
+  away_team_id: string;
+  away_team: string;
+  predicted_home_points: number;
+  predicted_away_points: number;
+  actual_home_points: number;
+  actual_away_points: number;
+  winner_correct: boolean | null;
+  absolute_score_error: number;
+}
+
+export interface NbbForecastEvaluation {
+  evaluated_games: number;
+  winner_decisions: number;
+  winner_correct: number;
+  winner_accuracy: number | null;
+  mean_absolute_points_error: number | null;
+  model_ids: string[];
+  records: NbbForecastEvaluationRecord[];
+}
+
+export interface NbbForecastDataset {
+  schema_version: 1 | 2;
+  competition_id: "nbb";
+  season_id: string | null;
+  model_id: string;
+  score_quantile_method?: string;
+  generated_at: string;
+  source_updated_at: string | null;
+  forecast_window_days: number;
+  min_history_games: number;
+  home_advantage_points: number;
+  games: NbbGameForecast[];
+  evaluation?: NbbForecastEvaluation;
 }
 
 export interface ShotRecord {

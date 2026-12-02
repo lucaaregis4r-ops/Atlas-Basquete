@@ -1,4 +1,4 @@
-import type { AthleteRecord, GameRecord, SeasonDataset, SeasonShots, ShotRecord, TeamRecord } from "../types/data";
+import type { AthleteRecord, GameBoxscoreTeam, GameRecord, SeasonDataset, SeasonShots, ShotRecord, TeamRecord } from "../types/data";
 import { getTeamSummary, isFinalScore } from "./scouting";
 
 export type AthleteRateKey = "fg_pct" | "efg_pct" | "ts_pct" | "three_pct" | "free_throw_pct" | "three_attempt_rate" | "free_throw_rate" | "points_per_36";
@@ -54,36 +54,126 @@ export interface TeamExpectation {
   games: number;
   wins: number;
   losses: number;
+  currentRank: number;
   pointsFor: number;
   pointsAgainst: number;
   expectedWinPct: number;
   expectedWins: number;
   winResidual: number;
+  remainingScheduledGames: number;
+  projectedGames: number;
+  projectedWins: number;
+  projectedLosses: number;
+  projectedWinPct: number;
+  projectedPointDiff: number;
+  projectedRank: number;
+  positionChange: number;
 }
 
 const PYTHAGOREAN_EXPONENT = 13.91;
 
 export function getTeamExpectations(dataset: SeasonDataset): TeamExpectation[] {
-  return dataset.teams
+  const teams = dataset.teams
     .map((team) => {
       const summary = getTeamSummary(dataset, team.id)!;
-      if (!summary.games.length || summary.pointsAgainst <= 0) return null;
-      const expectedWinPct = summary.pointsFor ** PYTHAGOREAN_EXPONENT /
-        (summary.pointsFor ** PYTHAGOREAN_EXPONENT + summary.pointsAgainst ** PYTHAGOREAN_EXPONENT);
+      const expectedWinPct = summary.games.length && summary.pointsAgainst > 0
+        ? summary.pointsFor ** PYTHAGOREAN_EXPONENT /
+          (summary.pointsFor ** PYTHAGOREAN_EXPONENT + summary.pointsAgainst ** PYTHAGOREAN_EXPONENT)
+        : 0;
+      const remainingScheduledGames = dataset.games.filter((game) => (
+        game.status === "scheduled" && (game.home_team_id === team.id || game.away_team_id === team.id)
+      )).length;
+      const regularSeasonGames = dataset.competition_id === "nbb"
+        ? Math.max(0, (dataset.teams.length - 1) * 2)
+        : 0;
+      const remainingProjectedGames = dataset.competition_id === "nbb"
+        ? Math.max(remainingScheduledGames, regularSeasonGames - summary.games.length)
+        : remainingScheduledGames;
+      const projectedGames = summary.games.length + remainingProjectedGames;
+      const projectedWins = summary.wins + expectedWinPct * remainingProjectedGames;
+      const projectedPointDiff = summary.games.length
+        ? (summary.pointsDiff / summary.games.length) * projectedGames
+        : 0;
       return {
         team,
         games: summary.games.length,
         wins: summary.wins,
         losses: summary.losses,
+        currentRank: 0,
         pointsFor: summary.pointsFor,
         pointsAgainst: summary.pointsAgainst,
         expectedWinPct,
         expectedWins: expectedWinPct * summary.games.length,
         winResidual: summary.wins - expectedWinPct * summary.games.length,
+        remainingScheduledGames: remainingProjectedGames,
+        projectedGames,
+        projectedWins,
+        projectedLosses: projectedGames - projectedWins,
+        projectedWinPct: projectedGames ? projectedWins / projectedGames : 0,
+        projectedPointDiff,
+        projectedRank: 0,
+        positionChange: 0,
       };
     })
-    .filter((row): row is TeamExpectation => row !== null)
-    .sort((a, b) => b.expectedWinPct - a.expectedWinPct || b.wins - a.wins || a.team.name.localeCompare(b.team.name, "pt-BR"));
+    .sort((a, b) => b.wins / Math.max(1, b.games) - a.wins / Math.max(1, a.games));
+
+  const currentGroups = new Map<string, typeof teams>();
+  for (const row of teams) {
+    const winPct = row.games ? row.wins / row.games : 0;
+    const key = winPct.toFixed(8);
+    currentGroups.set(key, [...(currentGroups.get(key) ?? []), row]);
+  }
+  const rankedCurrent = [...currentGroups.values()]
+    .sort((a, b) => {
+      const aPct = a[0].games ? a[0].wins / a[0].games : 0;
+      const bPct = b[0].games ? b[0].wins / b[0].games : 0;
+      return bPct - aPct;
+    })
+    .flatMap((group) => {
+      const groupIds = new Set(group.map((row) => row.team.id));
+      const headToHead = new Map(group.map((row) => [row.team.id, { points: 0, scored: 0, allowed: 0 }]));
+      if (group.length > 1) {
+        for (const game of dataset.games) {
+          if (!isFinalScore(game) || !groupIds.has(game.home_team_id) || !groupIds.has(game.away_team_id)) continue;
+          const home = headToHead.get(game.home_team_id)!;
+          const away = headToHead.get(game.away_team_id)!;
+          home.scored += game.home_score!;
+          home.allowed += game.away_score!;
+          away.scored += game.away_score!;
+          away.allowed += game.home_score!;
+          if (game.home_score! > game.away_score!) {
+            home.points += 2;
+            away.points += 1;
+          } else if (game.away_score! > game.home_score!) {
+            away.points += 2;
+            home.points += 1;
+          }
+        }
+      }
+      return group.sort((a, b) => {
+        const aHead = headToHead.get(a.team.id)!;
+        const bHead = headToHead.get(b.team.id)!;
+        return bHead.points - aHead.points ||
+          (bHead.scored - bHead.allowed) - (aHead.scored - aHead.allowed) ||
+          bHead.scored - aHead.scored ||
+          (b.pointsFor - b.pointsAgainst) - (a.pointsFor - a.pointsAgainst) ||
+          b.pointsFor - a.pointsFor ||
+          a.team.name.localeCompare(b.team.name, "pt-BR");
+      });
+    });
+  rankedCurrent.forEach((row, index) => { row.currentRank = index + 1; });
+
+  const projected = [...rankedCurrent].sort((a, b) => (
+    b.projectedWins - a.projectedWins ||
+    b.projectedPointDiff - a.projectedPointDiff ||
+    b.pointsFor - a.pointsFor ||
+    a.team.name.localeCompare(b.team.name, "pt-BR")
+  ));
+  projected.forEach((row, index) => {
+    row.projectedRank = index + 1;
+    row.positionChange = row.currentRank - row.projectedRank;
+  });
+  return rankedCurrent;
 }
 
 interface TeamScoringProfile {
@@ -373,4 +463,86 @@ export function getRecentTeamShootingGames(dataset: SeasonDataset, shots: Season
     .sort((a, b) => (b.game.date ?? "").localeCompare(a.game.date ?? "") || b.game.id.localeCompare(a.game.id))
     .slice(0, Math.max(0, limit))
     .map(({ game, shots: records }) => ({ game, ...shotEfficiencyLine(records, 1) }));
+}
+
+export interface DefensiveVulnerability {
+  team: TeamRecord;
+  games: number;
+  pointsAllowedPerGame: number;
+  efgAllowed?: number;
+  efgGames: number;
+}
+
+function validAttemptLine(stats: GameBoxscoreTeam["stats"]): { made: number; attempts: number } | null {
+  const values = [stats.two_made, stats.two_attempted, stats.three_made, stats.three_attempted];
+  if (values.some((value) => value === null || !Number.isInteger(value) || value < 0)) return null;
+  const [twoMade, twoAttempts, threeMade, threeAttempts] = values as number[];
+  if (twoMade > twoAttempts || threeMade > threeAttempts) return null;
+  const attempts = twoAttempts + threeAttempts;
+  if (!attempts) return null;
+  return { made: twoMade + threeMade + 0.5 * threeMade, attempts };
+}
+
+export function getDefensiveVulnerabilities(dataset: SeasonDataset, teamId?: string): DefensiveVulnerability[] {
+  return dataset.teams.flatMap((team) => {
+    if (teamId && team.id !== teamId) return [];
+    const games = dataset.games.filter((game) => (
+      isFinalScore(game) && (game.home_team_id === team.id || game.away_team_id === team.id)
+    ));
+    if (!games.length) return [];
+    let pointsAllowed = 0;
+    let efgMadeTotal = 0;
+    let efgAttemptsTotal = 0;
+    let efgGames = 0;
+    for (const game of games) {
+      const isHome = game.home_team_id === team.id;
+      pointsAllowed += isHome ? game.away_score! : game.home_score!;
+      const opposingBoxscore = isHome ? game.boxscore?.away : game.boxscore?.home;
+      if (!opposingBoxscore || !["complete", "partial"].includes(opposingBoxscore.stats_quality)) continue;
+      const line = validAttemptLine(opposingBoxscore.stats);
+      if (!line) continue;
+      efgMadeTotal += line.made;
+      efgAttemptsTotal += line.attempts;
+      efgGames += 1;
+    }
+    return [{
+      team,
+      games: games.length,
+      pointsAllowedPerGame: pointsAllowed / games.length,
+      efgAllowed: efgAttemptsTotal ? efgMadeTotal / efgAttemptsTotal : undefined,
+      efgGames,
+    }];
+  }).sort((a, b) => b.pointsAllowedPerGame - a.pointsAllowedPerGame || (b.efgAllowed ?? -1) - (a.efgAllowed ?? -1));
+}
+
+export interface AthleteToWatch {
+  athlete: AthleteRecord;
+  pointsPerGame: number;
+  games: number;
+  threeAttempts?: number;
+  twoAttempts?: number;
+  freeThrowAttempts?: number;
+}
+
+export function getAthletesToWatch(dataset: SeasonDataset, teamId?: string): AthleteToWatch[] {
+  if (dataset.competition_id !== "nbb") return [];
+  return dataset.athletes.flatMap((athlete) => {
+    const pointsPerGame = athlete.stats.points_per_game;
+    const games = athlete.games;
+    if (athlete.stat_scope !== "season_average" ||
+        (teamId && athlete.team_id !== teamId) ||
+        typeof pointsPerGame !== "number" || !Number.isFinite(pointsPerGame) || pointsPerGame < 0 ||
+        typeof games !== "number" || !Number.isInteger(games) || games < 1) return [];
+    const validAttempts = (value: number | undefined) => (
+      typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined
+    );
+    return [{
+      athlete,
+      pointsPerGame,
+      games,
+      threeAttempts: validAttempts(athlete.stats.three_attempted_per_game),
+      twoAttempts: validAttempts(athlete.stats.two_attempted_per_game),
+      freeThrowAttempts: validAttempts(athlete.stats.free_throws_attempted_per_game),
+    }];
+  }).sort((a, b) => b.pointsPerGame - a.pointsPerGame || b.games - a.games || a.athlete.name.localeCompare(b.athlete.name, "pt-BR"));
 }

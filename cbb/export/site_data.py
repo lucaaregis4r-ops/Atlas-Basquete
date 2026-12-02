@@ -322,7 +322,16 @@ def _add_nbb(nbb: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
             away_id = ""
 
         home_score, away_score = _score_pair(game.get("score"))
-        status = "final" if home_score is not None and away_score is not None else "unknown"
+        has_final_score = (
+            home_score is not None and away_score is not None
+            and (home_score, away_score) != (0, 0)
+        )
+        source_status = _text(game.get("status")).casefold()
+        status = "final" if has_final_score else (
+            "scheduled" if source_status == "scheduled" else "unknown"
+        )
+        if status != "final":
+            home_score, away_score = None, None
         game_id = _safe_id(game.get("id"))
         raw_team_stats = game.get("boxscore")
         team_totals = _normalize_lnb_team_stats(raw_team_stats, home_score, away_score)
@@ -338,6 +347,8 @@ def _add_nbb(nbb: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
             "away_score": away_score,
             "source_url": _text(game.get("url")),
             "status": status,
+            "scheduled_time": _text(game.get("scheduled_time")) or None,
+            "venue": _text(game.get("venue")) or None,
             "coverage": {
                 "period_scores": "complete" if period_scores else "unavailable",
                 "team_stats": "partial" if team_totals else "unavailable",

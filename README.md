@@ -1,6 +1,6 @@
 # Atlas Basquete
 
-**Scouting de equipes e atletas do basquete brasileiro com base em registros publicados.** O Atlas ajuda técnicos e scouts a preparar a leitura de um jogo, mantendo amostra, cobertura e fonte junto de cada análise.
+**Scouting de equipes e atletas do basquete brasileiro com base em registros publicados.** O Atlas ajuda técnicos e scouts a preparar a leitura de um jogo, mantendo amostra, cobertura e fonte junto de cada análise. Na NBB, também mostra previsões exploratórias de jogos futuros com Chronos-2.
 
 [**Abrir o Atlas**](https://lucaaregis4r-ops.github.io/Atlas-Basquete/)
 
@@ -8,7 +8,7 @@
 
 1. Escolha a competição e a temporada; o Atlas abre por padrão o recorte mais recente com placares finais.
 2. Escolha a equipe em foco e, se quiser, uma segunda equipe para comparar.
-3. Navegue por **Resumo**, **Equipes**, **Arremessos**, **Atletas** e **Jogos**. Em Arremessos, consulte o mapa e, quando houver coordenadas, o perfil por zona e período; uma segunda equipe selecionada pode ser comparada. A equipe e a temporada permanecem selecionadas entre as áreas.
+3. Navegue por **Resumo**, **Equipes**, **Arremessos**, **Atletas**, **Jogos** e **Previsões**. Em Arremessos, consulte o mapa e, quando houver coordenadas, o perfil por zona e período; uma segunda equipe selecionada pode ser comparada. A equipe e a temporada permanecem selecionadas entre as áreas.
 4. Abra o link de origem de um jogo para conferir o registro publicado.
 
 A navegação horizontal compacta se inspira no padrão de abas do Simulador do Brasileirão. O Atlas usa identidade e conteúdo próprios.
@@ -21,7 +21,11 @@ A navegação horizontal compacta se inspira no padrão de abas do Simulador do 
 - **Leitura tática:** as zonas de arremesso são aproximadas a partir da quadra publicada. As análises descrevem os relatórios disponíveis e não identificam posses, jogadas ensaiadas ou marcações defensivas.
 - **Amostras:** cobertura varia por temporada, equipe, jogo e atleta. O Resumo mostra cobertura da competição, e a tabela de Jogos marca os registros encontrados por partida.
 
-O produto apresenta somente registros observados e resultados descritivos. Não prevê placares, vencedores, escalações ou utilização. Dados ausentes aparecem como indisponíveis; não são completados com zero, média genérica ou conteúdo ilustrativo.
+As previsões NBB combinam Chronos-2 com placares finais observados para projetar pontos por equipe nos jogos publicados para os próximos 14 dias. A interface exibe intervalos P10/P50/P90, tamanho da amostra, data de geração, horário/local quando disponíveis, referência por médias observadas, fragilidades defensivas e atletas em evidência com médias oficiais.
+
+As previsões são exploratórias, não probabilidades calibradas. Não incorporam escalações, lesões, minutos esperados ou informação de mercado. A referência por médias aparece separadamente; divergências entre métodos ficam visíveis. Dados ausentes permanecem indisponíveis. Fragilidades de arremesso só usam partidas com tentativas e cestas válidas, com a cobertura correspondente.
+
+A página NBB mostra a classificação por campanha e confronto direto, além da posição e do retrospecto projetados para o fim dos 34 jogos da fase regular. Essa projeção estende o aproveitamento Pythagoreano dos placares observados aos jogos restantes e não altera a colocação oficial. O índice de acerto é calculado apenas para previsões salvas antes do início e jogos que depois têm resultado final: mostra acerto do vencedor pelo P50, erro absoluto médio de placar e tamanho da amostra. O índice começa quando houver partidas previstas e concluídas; não há retrospectiva artificial.
 
 ## Desenvolvimento local
 
@@ -50,6 +54,15 @@ npm run preview
 
 A pasta `web/public/data/` é gerada e ignorada pelo Git. `python -m cbb export` lê os snapshots observados em `docs/exports/nbb_observed.json` e `docs/exports/cbi_observed.json`; esses arquivos são mantidos no repositório como entradas dos coletores. O frontend carrega o manifesto e apenas a temporada selecionada; o arquivo de arremessos é solicitado quando a área correspondente é aberta.
 
+Para gerar previsões NBB localmente, instale o extra opcional Chronos-2 e rode:
+
+```bash
+python -m pip install -e '.[forecast]'
+python -m cbb forecast-nbb
+```
+
+O comando grava `web/public/data/forecasts/nbb.json`. A inferência só ocorre quando há jogos futuros elegíveis e ao menos quatro resultados finais por equipe. Sem agenda elegível, é criado um pacote válido sem jogos projetados.
+
 Para atualizar as fontes manualmente, instale Beautiful Soup e execute:
 
 ```bash
@@ -61,7 +74,7 @@ Se uma coleta falhar, o último snapshot válido da fonte permanece disponível.
 
 ## Publicação
 
-O workflow `.github/workflows/daily_sync.yml` executa a sincronização quatro vezes ao dia e também pode ser iniciado manualmente. Ele instala os coletores, atualiza os snapshots observados, constrói o frontend e publica os mesmos arquivos compilados na raiz e em `docs/`. Isso mantém compatibilidade com a origem de Pages já configurada no repositório; o caminho base do Vite usa `/Atlas-Basquete/` na publicação e `/` no desenvolvimento local.
+O workflow `.github/workflows/daily_sync.yml` sincroniza e publica quatro vezes ao dia. A etapa pesada do Chronos-2 roda uma vez por dia, no disparo da meia-noite UTC, em execução manual e no primeiro deploy se ainda não houver forecast publicado. Os pesos do modelo ficam em cache; se a instalação ou inferência falhar, o build mantém o último JSON publicado e não bloqueia a sincronização. O workflow publica os mesmos arquivos compilados na raiz e em `docs/`, mantendo compatibilidade com a origem de Pages configurada no repositório. O caminho base do Vite usa `/Atlas-Basquete/` na publicação e `/` no desenvolvimento local.
 
 ## Estrutura
 

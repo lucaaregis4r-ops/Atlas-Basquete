@@ -20,7 +20,7 @@ Atlas helps a coach or scout study Brazilian basketball teams, review observed r
 
 ## Positioning
 
-The product organizes public LNB and CBI/Go Champs records into a scouting workflow and distinguishes verified results, partial reports, player box scores, and shot coordinates. It is a reference and analysis tool, not a prediction service.
+The product organizes public LNB and CBI/Go Champs records into a scouting workflow and distinguishes verified results, partial reports, player box scores, and shot coordinates. NBB game projections add an explicitly exploratory forecasting layer.
 
 ## Operating Context
 
@@ -33,7 +33,11 @@ Users choose a competition and season, select a team, optionally compare another
 - Data availability varies by competition and season. Unknown values remain unavailable; they are not replaced with zero or league averages.
 - The current source data includes NBB/LNB schedules, published season athlete averages, partial LNB event and shot records, and partial CBI game box scores.
 - For teams with LNB shot reports, the app summarizes observed shot selection by approximate court zone and period, with coverage and optional opponent comparison visible.
-- The app does not forecast outcomes, derive unsupported possession or four-factor metrics, or invent shot coordinates.
+- NBB forecasts use Chronos-2 over observed final scores and cover only published fixtures within 14 days; they do not incorporate lineups, injuries, expected minutes, or market information and are not calibrated probabilities.
+- NBB standings show current rank and campaign from observed LNB results, then estimate final wins and position over the 34-game regular season using the observed Pythagorean win rate. The projected record can be fractional and is not an official standings guarantee.
+- Platform hit rate compares the last saved pregame P50 winner pick with the final result, records the sample size, and reports mean absolute score error. The record begins only after forecasts and final results coexist; historical forecasts are never reconstructed.
+- Defensive eFG allowed appears only when valid opponent shot attempts and makes are available, with its game coverage shown; athlete leaders use official published averages.
+- The app does not derive unsupported possession or four-factor metrics or invent shot coordinates.
 - Primary UI labels and guidance are in Brazilian Portuguese.
 
 ## Brand Commitments

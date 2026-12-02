@@ -1,4 +1,4 @@
-import type { Manifest, SeasonDataset, SeasonShots } from "../types/data";
+import type { Manifest, NbbForecastDataset, NbbForecastEvaluationRecord, SeasonDataset, SeasonShots } from "../types/data";
 
 export class DataLoadError extends Error {
   constructor(message: string, options?: ErrorOptions) {
@@ -54,6 +54,81 @@ async function loadJson<T>(path: string, label: string, isValid: (value: unknown
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+function isForecastQuantiles(value: unknown): boolean {
+  return isObject(value) && [value.p10, value.p50, value.p90].every(isFiniteNumber);
+}
+
+function isNbbGameForecast(value: unknown): boolean {
+  return isObject(value) &&
+    typeof value.game_id === "string" &&
+    typeof value.date === "string" &&
+    isNullableString(value.scheduled_time) &&
+    isNullableString(value.venue) &&
+    isNullableString(value.source_url) &&
+    typeof value.home_team_id === "string" &&
+    typeof value.home_team === "string" &&
+    typeof value.away_team_id === "string" &&
+    typeof value.away_team === "string" &&
+    isForecastQuantiles(value.home_points) &&
+    isForecastQuantiles(value.away_points) &&
+    Number.isInteger(value.home_sample_games) && Number(value.home_sample_games) >= 0 &&
+    Number.isInteger(value.away_sample_games) && Number(value.away_sample_games) >= 0;
+}
+
+function isForecastEvaluationRecord(value: unknown): value is NbbForecastEvaluationRecord {
+  return isObject(value) &&
+    typeof value.season_id === "string" &&
+    typeof value.game_id === "string" &&
+    typeof value.date === "string" &&
+    typeof value.generated_at === "string" &&
+    typeof value.model_id === "string" &&
+    typeof value.home_team_id === "string" &&
+    typeof value.home_team === "string" &&
+    typeof value.away_team_id === "string" &&
+    typeof value.away_team === "string" &&
+    isFiniteNumber(value.predicted_home_points) &&
+    isFiniteNumber(value.predicted_away_points) &&
+    isFiniteNumber(value.actual_home_points) &&
+    isFiniteNumber(value.actual_away_points) &&
+    (value.winner_correct === null || typeof value.winner_correct === "boolean") &&
+    isFiniteNumber(value.absolute_score_error);
+}
+
+function isNbbForecastEvaluation(value: unknown): boolean {
+  return isObject(value) &&
+    Number.isInteger(value.evaluated_games) && Number(value.evaluated_games) >= 0 &&
+    Number.isInteger(value.winner_decisions) && Number(value.winner_decisions) >= 0 &&
+    Number.isInteger(value.winner_correct) && Number(value.winner_correct) >= 0 &&
+    (value.winner_accuracy === null || isFiniteNumber(value.winner_accuracy)) &&
+    (value.mean_absolute_points_error === null || isFiniteNumber(value.mean_absolute_points_error)) &&
+    Array.isArray(value.model_ids) && value.model_ids.every((item) => typeof item === "string") &&
+    Array.isArray(value.records) && value.records.every(isForecastEvaluationRecord);
+}
+
+function isNbbForecastDataset(value: unknown): value is NbbForecastDataset {
+  return isObject(value) &&
+    (value.schema_version === 1 || value.schema_version === 2) &&
+    value.competition_id === "nbb" &&
+    isNullableString(value.season_id) &&
+    typeof value.model_id === "string" &&
+    (value.score_quantile_method === undefined || typeof value.score_quantile_method === "string") &&
+    typeof value.generated_at === "string" &&
+    isNullableString(value.source_updated_at) &&
+    Number.isInteger(value.forecast_window_days) && Number(value.forecast_window_days) > 0 &&
+    Number.isInteger(value.min_history_games) && Number(value.min_history_games) >= 0 &&
+    isFiniteNumber(value.home_advantage_points) &&
+    Array.isArray(value.games) && value.games.every(isNbbGameForecast) &&
+    (value.evaluation === undefined || isNbbForecastEvaluation(value.evaluation));
 }
 
 function isNullableCount(value: unknown): value is number | null {
@@ -150,4 +225,8 @@ export function fetchSeason(file: string): Promise<SeasonDataset> {
 
 export function fetchShots(file: string): Promise<SeasonShots> {
   return loadJson(file, "arremessos da temporada", isSeasonShots);
+}
+
+export function fetchNbbForecasts(): Promise<NbbForecastDataset> {
+  return loadJson("forecasts/nbb.json", "previsões NBB", isNbbForecastDataset);
 }
