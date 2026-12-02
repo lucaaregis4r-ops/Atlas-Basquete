@@ -68,6 +68,121 @@ def _number(value: Any) -> int | float | None:
     return int(parsed) if parsed.is_integer() else parsed
 
 
+def _count(value: Any) -> int | None:
+    """Return a non-negative integer count, preserving unknown/invalid values as missing."""
+    parsed = _number(value)
+    if parsed is None or parsed < 0 or not float(parsed).is_integer():
+        return None
+    return int(parsed)
+
+
+def _empty_shooting_stats(points: int | None = None) -> dict[str, int | None]:
+    return {
+        "points": points,
+        "two_made": None,
+        "two_attempted": None,
+        "three_made": None,
+        "three_attempted": None,
+        "free_throws_made": None,
+        "free_throws_attempted": None,
+    }
+
+
+def _normalize_lnb_team_stats(
+    boxscore: Any,
+    home_score: int | float | None,
+    away_score: int | float | None,
+) -> list[dict[str, int | None]] | None:
+    """Normalize LNB team shooting totals; free throws and other stats stay unknown."""
+    if not isinstance(boxscore, list) or len(boxscore) != 2:
+        return None
+    normalized = []
+    for side, points in zip(boxscore, (home_score, away_score)):
+        if not isinstance(side, list) or len(side) < 4:
+            return None
+        counts = [_count(value) for value in side[:4]]
+        if any(value is None for value in counts):
+            return None
+        two_made, two_attempted, three_made, three_attempted = counts
+        if two_made > two_attempted or three_made > three_attempted:
+            return None
+        normalized.append({
+            "points": _count(points),
+            "two_made": two_made,
+            "two_attempted": two_attempted,
+            "three_made": three_made,
+            "three_attempted": three_attempted,
+            "free_throws_made": None,
+            "free_throws_attempted": None,
+        })
+    return normalized
+
+
+def _aggregate_lnb_shots(shots: list[dict[str, Any]], player_names: Any) -> dict[int, dict[str, Any]]:
+    """Aggregate validated field-goal events without inventing points or free throws."""
+    names = player_names if isinstance(player_names, dict) else {}
+    result: dict[int, dict[str, Any]] = {}
+    for side in (0, 1):
+        attempts = {2: 0, 3: 0}
+        makes = {2: 0, 3: 0}
+        player_counts: dict[str, dict[int, list[int]]] = {}
+        period_counts: dict[int, dict[int, list[int]]] = {}
+        for shot in shots:
+            if shot["team_index"] != side:
+                continue
+            points, period, made = shot["points"], shot["period"], shot["made"]
+            attempts[points] += 1
+            makes[points] += int(made)
+            player_id = shot["player_id"]
+            player_counts.setdefault(player_id, {2: [0, 0], 3: [0, 0]})[points][0] += int(made)
+            player_counts[player_id][points][1] += 1
+            period_counts.setdefault(period, {2: [0, 0], 3: [0, 0]})[points][0] += int(made)
+            period_counts[period][points][1] += 1
+
+        players = []
+        for player_id, counts in player_counts.items():
+            name = _text(names.get(player_id))
+            if not name:
+                continue
+            players.append({
+                "id": player_id,
+                "name": name,
+                "played": True,
+                "stats": {
+                    "points": None,
+                    "two_made": counts[2][0],
+                    "two_attempted": counts[2][1],
+                    "three_made": counts[3][0],
+                    "three_attempted": counts[3][1],
+                    "free_throws_made": None,
+                    "free_throws_attempted": None,
+                },
+            })
+        period_shooting = [
+            {
+                "period": period,
+                "two_made": counts[2][0],
+                "two_attempted": counts[2][1],
+                "three_made": counts[3][0],
+                "three_attempted": counts[3][1],
+            }
+            for period, counts in sorted(period_counts.items())
+        ]
+        result[side] = {
+            "stats": {
+                "two_made": makes[2],
+                "two_attempted": attempts[2],
+                "three_made": makes[3],
+                "three_attempted": attempts[3],
+                "free_throws_made": None,
+                "free_throws_attempted": None,
+            },
+            "players": players,
+            "period_shooting": period_shooting,
+        }
+    return result
+
+
 def _json_safe(value: Any) -> Any:
     if isinstance(value, float) and not math.isfinite(value):
         return None
@@ -96,6 +211,8 @@ def _empty_coverage() -> dict[str, Any]:
         "completed_games": 0,
         "games_with_period_scores": None,
         "games_with_individual_boxscores": None,
+        "games_with_team_stats": None,
+        "games_with_player_game_stats": None,
         "games_with_shots": None,
         "athlete_records": None,
         "checked_reports": None,
@@ -113,12 +230,25 @@ def _score_pair(value: Any) -> tuple[int | None, int | None]:
     return (int(left) if left is not None else None, int(right) if right is not None else None)
 
 
-def _has_period_scores(boxscore: Any) -> bool:
-    return (
-        isinstance(boxscore, list)
-        and len(boxscore) == 2
-        and all(isinstance(side, list) and len(side) >= 4 and all(_number(n) is not None for n in side) for side in boxscore)
+def _has_period_scores(period_scores: Any) -> bool:
+    """Require explicit per-period points for both teams; field-goal totals do not qualify."""
+    if not isinstance(period_scores, dict):
+        return False
+    return all(
+        isinstance(period_scores.get(side), list)
+        and len(period_scores[side]) >= 4
+        and all(_count(points) is not None for points in period_scores[side])
+        for side in ("home", "away")
     )
+
+
+def _normalize_period_scores(period_scores: Any) -> dict[str, list[int]] | None:
+    if not _has_period_scores(period_scores):
+        return None
+    return {
+        side: [_count(points) for points in period_scores[side]]
+        for side in ("home", "away")
+    }
 
 
 def _season_entry(
@@ -148,6 +278,8 @@ def _season_entry(
             "checked_reports": set(),
             "period_score_games": set(),
             "individual_boxscore_games": set(),
+            "team_stat_games": set(),
+            "player_game_stat_games": set(),
             "shot_games": set(),
             "athlete_coverage_known": False,
         }
@@ -192,6 +324,9 @@ def _add_nbb(nbb: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
         home_score, away_score = _score_pair(game.get("score"))
         status = "final" if home_score is not None and away_score is not None else "unknown"
         game_id = _safe_id(game.get("id"))
+        raw_team_stats = game.get("boxscore")
+        team_totals = _normalize_lnb_team_stats(raw_team_stats, home_score, away_score)
+        period_scores = _normalize_period_scores(game.get("period_scores"))
         game_record = {
             "id": game_id,
             "date": _text(game.get("date")),
@@ -204,16 +339,35 @@ def _add_nbb(nbb: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
             "source_url": _text(game.get("url")),
             "status": status,
             "coverage": {
-                "period_scores": _has_period_scores(game.get("boxscore")),
-                "individual_boxscore": None,
-                "shots": False,
+                "period_scores": "complete" if period_scores else "unavailable",
+                "team_stats": "partial" if team_totals else "unavailable",
+                "player_stats": "unavailable",
+                "shots": "unavailable",
             },
         }
+        if team_totals or period_scores:
+            empty_home = _empty_shooting_stats(_count(home_score))
+            empty_away = _empty_shooting_stats(_count(away_score))
+            game_record["boxscore"] = {
+                "scope": "game",
+                "source": "lnb_game_report",
+                "period_scores": period_scores,
+                "home": {"team_id": home_id, "team_name": home_name,
+                         "stats": team_totals[0] if team_totals else empty_home,
+                         "stats_quality": "partial" if team_totals else "unavailable",
+                         "players": [], "period_shooting": []},
+                "away": {"team_id": away_id, "team_name": away_name,
+                         "stats": team_totals[1] if team_totals else empty_away,
+                         "stats_quality": "partial" if team_totals else "unavailable",
+                         "players": [], "period_shooting": []},
+            }
         entry["games"].append(game_record)
         entry["coverage"]["games"] += 1
         entry["coverage"]["completed_games"] += status == "final"
-        if _has_period_scores(game.get("boxscore")):
+        if period_scores:
             entry["period_score_games"].add(game_id)
+        if team_totals:
+            entry["team_stat_games"].add(game_id)
         if game.get("report_checked_at"):
             entry["checked_reports"].add(game_id)
 
@@ -243,7 +397,32 @@ def _add_nbb(nbb: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
             if shots:
                 entry["shots"][game_id] = shots
                 entry["shot_games"].add(game_id)
-                game_record["coverage"]["shots"] = True
+                game_record["coverage"]["shots"] = "complete"
+                players = game.get("players") if isinstance(game.get("players"), dict) else {}
+                aggregated = _aggregate_lnb_shots(shots, players)
+                for side, team_key in ((0, "home"), (1, "away")):
+                    shot_team = aggregated[side]
+                    if game_record.get("boxscore") is None:
+                        game_record["boxscore"] = {
+                            "scope": "game", "source": "lnb_game_report", "period_scores": period_scores,
+                            "home": {"team_id": home_id, "team_name": home_name,
+                                     "stats": {"points": _count(home_score), **aggregated[0]["stats"]},
+                                     "stats_quality": "partial", "players": aggregated[0]["players"],
+                                     "period_shooting": aggregated[0]["period_shooting"]},
+                            "away": {"team_id": away_id, "team_name": away_name,
+                                     "stats": {"points": _count(away_score), **aggregated[1]["stats"]},
+                                     "stats_quality": "partial", "players": aggregated[1]["players"],
+                                     "period_shooting": aggregated[1]["period_shooting"]},
+                        }
+                    else:
+                        game_record["boxscore"][team_key]["players"] = shot_team["players"]
+                        game_record["boxscore"][team_key]["period_shooting"] = shot_team["period_shooting"]
+                game_record["coverage"]["player_stats"] = "partial" if any(aggregated[side]["players"] for side in (0, 1)) else "unavailable"
+                if game_record["coverage"]["team_stats"] == "unavailable":
+                    game_record["coverage"]["team_stats"] = "partial"
+                entry["team_stat_games"].add(game_id)
+                if game_record["coverage"]["player_stats"] != "unavailable":
+                    entry["player_game_stat_games"].add(game_id)
 
     for season in nbb.get("season_player_stats", []):
         if not isinstance(season, dict):
@@ -293,6 +472,103 @@ def _cbi_team_index(competition: dict[str, Any], competition_id: str) -> tuple[d
     return ids_by_name, names_by_id
 
 
+def _normalize_cbi_boxscore(
+    boxscore: Any,
+    *,
+    home_id: str,
+    home_name: str,
+    away_id: str,
+    away_name: str,
+    home_score: int | float | None,
+    away_score: int | float | None,
+) -> dict[str, Any] | None:
+    """Keep only reliable scoring fields from a completed CBI game box score."""
+    if not isinstance(boxscore, dict):
+        return None
+
+    teams: dict[str, Any] = {}
+    for side, team_id, fallback_name in (
+        ("home", home_id, home_name),
+        ("away", away_id, away_name),
+    ):
+        side_box = boxscore.get(side)
+        if not isinstance(side_box, dict) or not isinstance(side_box.get("players"), list):
+            return None
+
+        players = []
+        for player in side_box["players"]:
+            if not isinstance(player, dict):
+                continue
+            player_id = _text(player.get("id"))
+            player_name = _text(player.get("name"))
+            if not player_id or not player_name:
+                continue
+            stats = player.get("stats") if isinstance(player.get("stats"), dict) else {}
+            played_count = _count(stats.get("game_played"))
+            players.append({
+                "id": player_id,
+                "name": player_name,
+                "played": played_count == 1 if played_count in (0, 1) else None,
+                "stats": {
+                    "points": _count(stats.get("points")),
+                    # Go Champs' field_goals_* fields denote two-point field goals.
+                    "two_made": _count(stats.get("field_goals_made")),
+                    "two_attempted": _count(stats.get("field_goals_attempted")),
+                    "three_made": _count(stats.get("three_point_field_goals_made")),
+                    "three_attempted": _count(stats.get("three_point_field_goals_attempted")),
+                    "free_throws_made": _count(stats.get("free_throws_made")),
+                    "free_throws_attempted": _count(stats.get("free_throws_attempted")),
+                },
+            })
+        if not players:
+            return None
+        official_points = _count(home_score if side == "home" else away_score)
+        participants = [player for player in players if player["played"] is not False]
+        player_stats = [player["stats"] for player in participants]
+        line_complete = all(
+            all(_count(stats.get(key)) is not None for key in (
+                "points", "two_made", "two_attempted", "three_made", "three_attempted",
+                "free_throws_made", "free_throws_attempted",
+            ))
+            and stats["two_made"] <= stats["two_attempted"]
+            and stats["three_made"] <= stats["three_attempted"]
+            and stats["free_throws_made"] <= stats["free_throws_attempted"]
+            and stats["points"] == 2 * stats["two_made"] + 3 * stats["three_made"] + stats["free_throws_made"]
+            for stats in player_stats
+        )
+        summed_points = sum(stats["points"] for stats in player_stats) if line_complete else None
+        reconciles = line_complete and official_points is not None and summed_points == official_points
+        team_stats = _empty_shooting_stats(official_points)
+        stats_quality = "partial"
+        if line_complete:
+            if reconciles:
+                team_stats = {
+                    key: sum(stats[key] for stats in player_stats)
+                    for key in (
+                        "points", "two_made", "two_attempted", "three_made", "three_attempted",
+                        "free_throws_made", "free_throws_attempted",
+                    )
+                }
+                stats_quality = "complete"
+            else:
+                stats_quality = "inconsistent"
+        teams[side] = {
+            "team_id": team_id,
+            "team_name": _text(side_box.get("team")) or fallback_name,
+            "stats": team_stats,
+            "stats_quality": stats_quality,
+            "players": players,
+            "period_shooting": [],
+        }
+
+    return {
+        "scope": "game",
+        "source": "cbi_individual_boxscore",
+        "period_scores": None,
+        **teams,
+    }
+
+
 def _add_cbi(cbi: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) -> None:
     source = _text(cbi.get("source")) or "Go Champs / CBB"
     global_updated = _text(cbi.get("updated_at")) or _now()
@@ -323,6 +599,19 @@ def _add_cbi(cbi: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
             is_finished = bool(game.get("is_finished"))
             status = "final" if is_finished else ("scheduled" if game.get("status") == "not_started" else "unknown")
             game_id = _safe_id(game.get("id"))
+            raw_boxscore = game.get("boxscore")
+            normalized_boxscore = (
+                _normalize_cbi_boxscore(
+                    raw_boxscore,
+                    home_id=home_id,
+                    home_name=home_name,
+                    away_id=away_id,
+                    away_name=away_name,
+                    home_score=home_score,
+                    away_score=away_score,
+                )
+                if is_finished else None
+            )
             game_record = {
                 "id": game_id,
                 "date": date,
@@ -335,25 +624,31 @@ def _add_cbi(cbi: dict[str, Any], index: dict[tuple[str, str], dict[str, Any]]) 
                 "source_url": _text(game.get("url")),
                 "status": status,
                 "coverage": {
-                    "period_scores": None,
-                    "individual_boxscore": False,
-                    "shots": None,
+                    "period_scores": "unavailable",
+                    "team_stats": "unavailable",
+                    "player_stats": "unavailable",
+                    "shots": "unavailable",
                 },
+                **({"boxscore": normalized_boxscore} if normalized_boxscore else {}),
             }
             entry["games"].append(game_record)
             entry["coverage"]["games"] += 1
             entry["coverage"]["completed_games"] += is_finished
             if not is_finished:
                 continue
-            boxscore = game.get("boxscore")
-            if not isinstance(boxscore, dict) or not all(isinstance(boxscore.get(side, {}).get("players"), list)
-                                                         for side in ("home", "away") if isinstance(boxscore.get(side), dict)):
-                continue
-            if not all(isinstance(boxscore.get(side), dict) and isinstance(boxscore[side].get("players"), list)
-                       for side in ("home", "away")):
+            boxscore = raw_boxscore
+            if normalized_boxscore is None:
                 continue
             entry["individual_boxscore_games"].add(game_id)
-            game_record["coverage"]["individual_boxscore"] = True
+            team_qualities = [normalized_boxscore[side]["stats_quality"] for side in ("home", "away")]
+            game_record["coverage"]["team_stats"] = (
+                "inconsistent" if "inconsistent" in team_qualities
+                else "complete" if all(quality == "complete" for quality in team_qualities)
+                else "partial"
+            )
+            game_record["coverage"]["player_stats"] = "complete"
+            entry["team_stat_games"].add(game_id)
+            entry["player_game_stat_games"].add(game_id)
             for side, team_id, team_name in (("home", home_id, home_name), ("away", away_id, away_name)):
                 side_box = boxscore[side]
                 side_team = _text(side_box.get("team")) or team_name
@@ -438,6 +733,8 @@ def _finalize_entry(entry: dict[str, Any]) -> tuple[dict[str, Any], dict[str, An
     coverage = entry["coverage"]
     coverage["games_with_period_scores"] = len(entry["period_score_games"]) if entry["kind"] == "lnb" else None
     coverage["games_with_individual_boxscores"] = len(entry["individual_boxscore_games"]) if entry["kind"] == "cbi" else None
+    coverage["games_with_team_stats"] = len(entry["team_stat_games"])
+    coverage["games_with_player_game_stats"] = len(entry["player_game_stat_games"])
     coverage["games_with_shots"] = len(entry["shot_games"]) if entry["kind"] == "lnb" else None
     coverage["checked_reports"] = len(entry["checked_reports"]) if entry["kind"] == "lnb" else None
     coverage["athlete_records"] = len(entry["athletes"]) if entry["athlete_coverage_known"] else None
@@ -507,7 +804,7 @@ def build_site_data(nbb: dict[str, Any] | None, cbi: dict[str, Any] | None) -> d
         competition["seasons"].sort(key=lambda item: item["id"], reverse=True)
     competition_list.sort(key=lambda item: item["name"].casefold())
     return {
-        "manifest": {"schema_version": 1, "generated_at": _now(), "competitions": competition_list},
+        "manifest": {"schema_version": 2, "generated_at": _now(), "competitions": competition_list},
         "seasons": season_files,
         "shots": shot_files,
     }

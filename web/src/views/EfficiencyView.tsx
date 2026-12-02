@@ -1,5 +1,6 @@
 import { Activity, Crosshair, MapPinOff, Percent, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
+import { TeamEfficiencyAnalysis } from "../components/TeamEfficiencyAnalysis";
 import {
   getRecentTeamShootingGames,
   getTeamPeriodShootingSplits,
@@ -14,6 +15,7 @@ import type { SeasonDataset, SeasonShots } from "../types/data";
 interface EfficiencyViewProps {
   dataset: SeasonDataset;
   teamId: string;
+  compareTeamId?: string;
   shots?: SeasonShots;
   shotsLoading: boolean;
   shotsError?: string;
@@ -59,7 +61,7 @@ function percentagePointDelta(value: number | undefined, baseline: number | unde
   return `${delta > 0 ? "+" : ""}${formatNumber(delta, 1)} p.p.`;
 }
 
-export function EfficiencyView({ dataset, teamId, shots, shotsLoading, shotsError, retryShots }: EfficiencyViewProps) {
+export function EfficiencyView({ dataset, teamId, compareTeamId, shots, shotsLoading, shotsError, retryShots }: EfficiencyViewProps) {
   const profiles = useMemo(() => getTeamShootingProfiles(dataset, shots), [dataset, shots]);
   const profileSource = profiles[0]?.source;
   const hasSource = profiles.some((item) => item.twoAttempted + item.threeAttempted > 0);
@@ -92,6 +94,8 @@ export function EfficiencyView({ dataset, teamId, shots, shotsLoading, shotsErro
             <article className="analytics-kpi"><span>{profileSource === "season_averages" ? "Amostra de atletas" : "Amostra da fonte"}</span><strong>{sample.value}</strong><small>{sample.label}</small></article>
             <article className="analytics-kpi"><span>Tipo de registro</span><strong className="analytics-kpi__text">{sourceName(profileSource)}</strong><small>indicadores limitados à cobertura disponível</small></article>
           </div>
+
+          <TeamEfficiencyAnalysis dataset={dataset} teamId={teamId} compareTeamId={compareTeamId} shots={shots} />
 
           <section className="analytics-section" aria-labelledby="season-efficiency-heading">
             <div className="section-heading">
@@ -199,14 +203,17 @@ export function EfficiencyView({ dataset, teamId, shots, shotsLoading, shotsErro
           <p className="analytics-method-note"><strong>Como ler:</strong> eFG% pondera cestas de três; TS% inclui lances livres; 3PA/FGA mede a seleção de arremessos de três; FTA/FGA indica a frequência de lances livres. {profileSource === "event_shots" ? "Os eventos LNB não incluem lances livres; por isso TS% e FTA/FGA ficam indisponíveis nesta amostra. Recortes por período e jogo usam apenas relatórios publicados." : profileSource === "individual_boxscores" ? "Totais somam atletas com linha completa nas súmulas disponíveis. TOV% e rebote ofensivo não são exibidos porque a captura não contém valores confiáveis." : "Os totais aproximados multiplicam as médias individuais pelos jogos registrados de cada atleta; podem divergir dos totais oficiais arredondados e não permitem cortes por partida."} PTS/36 aparece na tabela de atletas quando há minutos publicados.</p>
         </>
       ) : shotsLoading ? null : shotsError ? null : (
-        <div className="no-court-panel">
-          <div className="no-court-panel__intro"><MapPinOff size={22} aria-hidden="true" /><div><h2>Sem tentativas detalhadas neste recorte</h2><p>A fonte não publicou dados suficientes para calcular eficiência de arremesso por equipe nesta temporada.</p></div></div>
-          <div className="efficiency-definitions">
-            <div><Percent size={16} aria-hidden="true" /><span><strong>eFG%</strong> · aproveitamento ajustado pelo valor extra das bolas de três.</span></div>
-            <div><Percent size={16} aria-hidden="true" /><span><strong>TS%</strong> · eficiência de pontuação que inclui tentativas de lance livre.</span></div>
-            <div><Percent size={16} aria-hidden="true" /><span><strong>FTA/FGA</strong> · frequência de lances livres por tentativa de quadra.</span></div>
+        <>
+          <TeamEfficiencyAnalysis dataset={dataset} teamId={teamId} compareTeamId={compareTeamId} shots={shots} />
+          <div className="no-court-panel">
+            <div className="no-court-panel__intro"><MapPinOff size={22} aria-hidden="true" /><div><h2>Sem tentativas detalhadas neste recorte</h2><p>A fonte não publicou dados suficientes para calcular eficiência de arremesso por equipe nesta temporada.</p></div></div>
+            <div className="efficiency-definitions">
+              <div><Percent size={16} aria-hidden="true" /><span><strong>eFG%</strong> · aproveitamento ajustado pelo valor extra das bolas de três.</span></div>
+              <div><Percent size={16} aria-hidden="true" /><span><strong>TS%</strong> · eficiência de pontuação que inclui tentativas de lance livre.</span></div>
+              <div><Percent size={16} aria-hidden="true" /><span><strong>FTA/FGA</strong> · frequência de lances livres por tentativa de quadra.</span></div>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </section>
   );

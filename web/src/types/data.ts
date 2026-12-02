@@ -25,6 +25,8 @@ export interface Coverage {
   completed_games: number;
   games_with_period_scores: number | null;
   games_with_individual_boxscores: number | null;
+  games_with_team_stats: number | null;
+  games_with_player_game_stats: number | null;
   games_with_shots: number | null;
   athlete_records: number | null;
   checked_reports: number | null;
@@ -60,6 +62,48 @@ export interface TeamRecord {
 
 export type GameStatus = "final" | "scheduled" | "unknown";
 
+export type StatQuality = "complete" | "partial" | "inconsistent" | "unavailable";
+
+export interface GameShootingStats {
+  points: number | null;
+  two_made: number | null;
+  two_attempted: number | null;
+  three_made: number | null;
+  three_attempted: number | null;
+  free_throws_made: number | null;
+  free_throws_attempted: number | null;
+}
+
+export interface GameBoxscorePlayer {
+  id: string;
+  name: string;
+  played: boolean | null;
+  stats: GameShootingStats;
+}
+
+export interface GameBoxscoreTeam {
+  team_id: string;
+  team_name: string;
+  stats: GameShootingStats;
+  stats_quality: StatQuality;
+  players: GameBoxscorePlayer[];
+  period_shooting: Array<{
+    period: number;
+    two_made: number;
+    two_attempted: number;
+    three_made: number;
+    three_attempted: number;
+  }>;
+}
+
+export interface GameBoxscore {
+  scope: "game";
+  source: "cbi_individual_boxscore" | "lnb_game_report";
+  period_scores: { home: number[]; away: number[] } | null;
+  home: GameBoxscoreTeam;
+  away: GameBoxscoreTeam;
+}
+
 export interface GameRecord {
   id: string;
   date: string | null;
@@ -71,10 +115,12 @@ export interface GameRecord {
   away_score: number | null;
   source_url: string;
   status: GameStatus;
+  boxscore?: GameBoxscore;
   coverage: {
-    period_scores: boolean | null;
-    individual_boxscore: boolean | null;
-    shots: boolean | null;
+    period_scores: StatQuality;
+    team_stats: StatQuality;
+    player_stats: StatQuality;
+    shots: StatQuality;
   };
 }
 

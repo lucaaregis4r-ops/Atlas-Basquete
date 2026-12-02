@@ -21,12 +21,15 @@ export function CoverageNote({ dataset, competition, teamName }: CoverageNotePro
     { label: "Relatórios consultados", value: coverage.checked_reports, known: coverage.checked_reports !== null },
     { label: "Parciais por período", value: coverage.games_with_period_scores, known: coverage.games_with_period_scores !== null },
     { label: "Súmulas individuais conferidas", value: coverage.games_with_individual_boxscores, known: coverage.games_with_individual_boxscores !== null },
+    { label: "Jogos com estatísticas de equipe", value: coverage.games_with_team_stats, known: coverage.games_with_team_stats !== null },
+    { label: "Jogos com estatísticas individuais", value: coverage.games_with_player_game_stats, known: coverage.games_with_player_game_stats !== null },
     { label: "Jogos com arremessos mapeados", value: coverage.games_with_shots, known: coverage.games_with_shots !== null },
     { label: "Atletas registrados", value: coverage.athlete_records, known: coverage.athlete_records !== null },
   ];
   const sampleParts = [`${coverage.completed_games}/${coverage.games} jogos com placar final`];
   if (coverage.checked_reports !== null) sampleParts.push(`${coverage.checked_reports} relatórios consultados`);
   if (coverage.games_with_individual_boxscores !== null) sampleParts.push(`${coverage.games_with_individual_boxscores} súmulas individuais`);
+  if (coverage.games_with_team_stats !== null) sampleParts.push(`${coverage.games_with_team_stats} jogos com estatísticas de equipe`);
   const sampleText = sampleParts.join(" · ");
 
   return (

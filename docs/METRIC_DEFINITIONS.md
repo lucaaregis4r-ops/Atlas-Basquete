@@ -82,3 +82,27 @@ $$PIR = (\text{PTS} + \text{TRB} + \text{AST} + \text{STL} + \text{BLK} + \text{
 ### 4.4 Intervalo de Confiança de Wilson (95%)
 $$w = \frac{p + \frac{z^2}{2n} \pm z \sqrt{\frac{p(1-p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}$$
 Com $z = 1.96$ para 95% de confiança bicaudal.
+
+---
+
+## 5. Súmula individual por jogo
+
+Quando a fonte publica linhas individuais completas de arremesso, o painel da partida calcula:
+
+- **2P%, 3P% e FT%:** convertidos divididos por tentativas do respectivo tipo.
+- **eFG%:** $(2PM + 1.5 \times 3PM) / (2PA + 3PA)$.
+- **TS%:** $PTS / [2 \times (FGA + 0.44 \times FTA)]$.
+- **3PA/FGA:** tentativas de três divididas por tentativas de quadra.
+- **FTA/FGA:** tentativas de lance livre divididas por tentativas de quadra; este é o fator de lances livres dos Four Factors.
+
+Os dados CBI publicados nesta captura permitem pontuação, arremessos de dois e três e lances livres. O feed também preenche rebotes, assistências e turnovers com zero sem confiabilidade; esses três campos são omitidos e tratados como indisponíveis. Não há minutos por atleta. Por isso, não se calculam ORB%, TOV%, posses, pace, ORtg/DRtg por posse, usage%, Game Score ou PIR a partir desta súmula. Apenas dois dos quatro fatores são calculáveis: eFG% e FTA/FGA.
+
+Os totais de uma equipe só são publicados se todas as linhas de atletas participantes tiverem contagens válidas, cada linha fechar com sua pontuação ($PTS = 2 \times 2PM + 3 \times 3PM + FTM$) e a soma dos pontos dos atletas coincidir com o placar oficial. Linhas ausentes, DNPs e denominadores iguais a zero não são transformados em observações ou percentuais zero.
+
+O exportador LNB/NBB contém totais de arremessos de quadra e, em parte dos relatórios, arremessos individuais classificados por período. O snapshot atual não registra o placar total oficial de cada quarto. O painel distingue essas estatísticas parciais de uma súmula individual; o contrato comum está documentado em [GAME_STAT_STANDARD.md](GAME_STAT_STANDARD.md).
+
+### Referências
+
+- Oliver, D. (2004). *Basketball on Paper: Rules and Tools for Performance Analysis*. Potomac Books. Referência para análise por posse e Four Factors.
+- Kubatko, J., Oliver, D., Pelton, K., & Rosenbaum, D. T. (2007). [A Starting Point for Analyzing Basketball Statistics](https://doi.org/10.2202/1559-0410.1070). *Journal of Quantitative Analysis in Sports, 3*(3). Referência metodológica para eficiência e comparação por posse.
+- NBA Stats. [Frequently Asked Questions](https://www.nba.com/stats/help/faq). Definição operacional de eFG% e visão geral dos Four Factors.
