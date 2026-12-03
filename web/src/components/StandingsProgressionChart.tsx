@@ -1,4 +1,5 @@
 import type { TeamRankProgression } from "../lib/analytics";
+import { getNbbTeamBrand } from "../lib/nbbTeamLogos";
 import { TeamCrest } from "./TeamCrest";
 
 interface StandingsProgressionChartProps {
@@ -67,6 +68,9 @@ export function StandingsProgressionChart({ rows, selectedTeamId }: StandingsPro
               const points = row.positions.slice(0, maxStep + 1)
                 .flatMap((rank, step) => rank === null ? [] : [`${xAt(step, maxStep)},${yAt(rank, teamCount)}`]).join(" ");
               const isSelected = row.team.id === selectedTeamId;
+              const { logoUrl, abbreviation } = getNbbTeamBrand(row.team);
+              const currentX = xAt(0, maxStep);
+              const currentY = yAt(row.currentRank, teamCount);
               return <g key={row.team.id}>
                 <polyline
                   points={points}
@@ -79,18 +83,13 @@ export function StandingsProgressionChart({ rows, selectedTeamId }: StandingsPro
                 >
                   <title>{`${row.team.name}: ${row.positions.slice(0, maxStep + 1).map((rank, step) => `${step === 0 ? "Atual" : `+${step}`} ${rank}º`).join(" · ")}`}</title>
                 </polyline>
-                <foreignObject
-                  className="standings-chart__crest-anchor"
-                  x={xAt(0, maxStep) - 9}
-                  y={yAt(row.currentRank, teamCount) - 9}
-                  width="18"
-                  height="18"
-                  aria-label={`${row.team.name}, posição atual ${row.currentRank}º`}
-                >
-                  <div className="standings-chart__crest-wrap">
-                    <TeamCrest team={row.team} size="chart" />
-                  </div>
-                </foreignObject>
+                <g aria-label={`${row.team.name}, posição atual ${row.currentRank}º`}>
+                  <title>{`${row.team.name}: posição atual ${row.currentRank}º`}</title>
+                  <circle className="standings-chart__crest-backdrop" cx={currentX} cy={currentY} r="9" stroke={color} />
+                  {logoUrl
+                    ? <image href={logoUrl} x={currentX - 7} y={currentY - 7} width="14" height="14" preserveAspectRatio="xMidYMid meet" />
+                    : <text className="standings-chart__crest-fallback" x={currentX} y={currentY + 2} textAnchor="middle">{abbreviation}</text>}
+                </g>
                 {row.positions.slice(0, maxStep + 1).map((rank, step) => rank === null ? null : (
                   step === 0 ? null : (
                     <circle key={`${row.team.id}-${step}`} cx={xAt(step, maxStep)} cy={yAt(rank, teamCount)} r={isSelected ? 4.2 : 3} fill={color} stroke="var(--surface)" strokeWidth="1.5">

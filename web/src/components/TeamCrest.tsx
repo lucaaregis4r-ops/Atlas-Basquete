@@ -4,7 +4,7 @@ import { getNbbTeamBrand } from "../lib/nbbTeamLogos";
 
 interface TeamCrestProps {
   team: TeamRecord;
-  size?: "small" | "large" | "chart";
+  size?: "small" | "large";
 }
 
 export function TeamCrest({ team, size = "small" }: TeamCrestProps) {
