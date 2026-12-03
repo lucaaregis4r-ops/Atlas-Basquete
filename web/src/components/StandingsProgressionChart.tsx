@@ -79,10 +79,24 @@ export function StandingsProgressionChart({ rows, selectedTeamId }: StandingsPro
                 >
                   <title>{`${row.team.name}: ${row.positions.slice(0, maxStep + 1).map((rank, step) => `${step === 0 ? "Atual" : `+${step}`} ${rank}º`).join(" · ")}`}</title>
                 </polyline>
+                <foreignObject
+                  className="standings-chart__crest-anchor"
+                  x={xAt(0, maxStep) - 9}
+                  y={yAt(row.currentRank, teamCount) - 9}
+                  width="18"
+                  height="18"
+                  aria-label={`${row.team.name}, posição atual ${row.currentRank}º`}
+                >
+                  <div className="standings-chart__crest-wrap">
+                    <TeamCrest team={row.team} size="chart" />
+                  </div>
+                </foreignObject>
                 {row.positions.slice(0, maxStep + 1).map((rank, step) => rank === null ? null : (
-                  <circle key={`${row.team.id}-${step}`} cx={xAt(step, maxStep)} cy={yAt(rank, teamCount)} r={isSelected ? 4.2 : 3} fill={color} stroke="var(--surface)" strokeWidth="1.5">
-                    <title>{pointTitle(row, step, rank)}</title>
-                  </circle>
+                  step === 0 ? null : (
+                    <circle key={`${row.team.id}-${step}`} cx={xAt(step, maxStep)} cy={yAt(rank, teamCount)} r={isSelected ? 4.2 : 3} fill={color} stroke="var(--surface)" strokeWidth="1.5">
+                      <title>{pointTitle(row, step, rank)}</title>
+                    </circle>
+                  )
                 ))}
               </g>;
             })}

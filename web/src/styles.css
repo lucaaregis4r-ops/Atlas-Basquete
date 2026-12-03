@@ -384,6 +384,9 @@ table { font-variant-numeric: tabular-nums; }
 .standings-chart__axis { stroke: var(--line); stroke-width: 1.2; }
 .standings-chart__axis-text { fill: var(--ink-muted); font: 11px "IBM Plex Sans", sans-serif; }
 .standings-chart__axis-label { fill: var(--ink-soft); font: 11px "IBM Plex Sans", sans-serif; }
+.standings-chart__crest-anchor { overflow: visible; pointer-events: none; }
+.standings-chart__crest-wrap { display: grid; width: 18px; height: 18px; place-items: center; }
+.team-crest--chart { width: 18px; height: 18px; font-size: 6px; }
 .standings-chart-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 7px 12px; margin: 0; padding: 13px 0 0; border-top: 1px solid var(--line-soft); list-style: none; }
 .standings-chart-legend li { display: flex; min-width: 0; align-items: center; gap: 7px; color: var(--ink-muted); font-size: 10px; }
 .standings-chart-legend li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

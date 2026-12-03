@@ -161,7 +161,7 @@ export function PredictionsView({ dataset, teamId, nbbForecast, forecastLoading,
         <div className="standings-progression-heading">
           <div>
             <h3>Evolução esperada da classificação</h3>
-            <p>Uma linha por equipe; 1º lugar no topo. Selecione uma equipe no filtro para destacá-la.</p>
+            <p>Escudo em “Atual” identifica cada linha; 1º lugar no topo. Selecione uma equipe no filtro para destacá-la.</p>
           </div>
           <span>{rankProgression.length} equipes</span>
         </div>
