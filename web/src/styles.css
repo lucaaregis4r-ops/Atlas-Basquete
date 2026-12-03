@@ -362,12 +362,38 @@ table { font-variant-numeric: tabular-nums; }
 .standings-section { margin-bottom: 25px; }
 .standings-section .section-heading a { color: var(--turquoise); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .standings-method-note { color: var(--ink-muted); font-size: 12px; }
-.standings-table { min-width: 820px; }
+.standings-table { min-width: 1480px; }
 .standings-table th[scope="row"] { min-width: 210px; }
 .standings-rank { color: var(--ink-soft); font-weight: 600; }
 .standings-movement { font-weight: 600; }
 .standings-movement--up { color: var(--turquoise) !important; }
 .standings-movement--down { color: var(--coral) !important; }
+.standings-step-position { display: inline-flex; align-items: baseline; gap: 5px; }
+.standings-step-position strong { color: var(--ink-soft); font-size: 11px; font-weight: 600; }
+.standings-step-position small { font-size: 10px; font-weight: 600; }
+.standings-step-note { margin: 8px 0 0; color: var(--ink-muted); font-size: 11px; }
+.standings-progression-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 22px 0 10px; }
+.standings-progression-heading h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.standings-progression-heading p { margin: 4px 0 0; color: var(--ink-muted); font-size: 11px; }
+.standings-progression-heading > span { color: var(--ink-muted); font-size: 11px; white-space: nowrap; }
+.standings-chart { display: grid; gap: 14px; margin-top: 10px; padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.standings-chart-scroll { overflow-x: auto; overscroll-behavior-inline: contain; }
+.standings-chart__svg { display: block; width: 100%; min-width: 800px; height: auto; overflow: visible; }
+.standings-chart__grid { stroke: var(--line-soft); stroke-dasharray: 3 5; stroke-width: 1; }
+.standings-chart__tick { stroke: var(--line); stroke-width: 1; }
+.standings-chart__axis { stroke: var(--line); stroke-width: 1.2; }
+.standings-chart__axis-text { fill: var(--ink-muted); font: 11px "IBM Plex Sans", sans-serif; }
+.standings-chart__axis-label { fill: var(--ink-soft); font: 11px "IBM Plex Sans", sans-serif; }
+.standings-chart-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 7px 12px; margin: 0; padding: 13px 0 0; border-top: 1px solid var(--line-soft); list-style: none; }
+.standings-chart-legend li { display: flex; min-width: 0; align-items: center; gap: 7px; color: var(--ink-muted); font-size: 10px; }
+.standings-chart-legend li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standings-chart-legend li.is-selected { color: var(--ink); font-weight: 600; }
+.standings-chart-legend__swatch { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; }
+.standings-chart__empty { margin: 0; padding: 16px; color: var(--ink-muted); font-size: 12px; text-align: center; }
+.team-crest { display: inline-grid; flex: 0 0 auto; place-items: center; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 50%; background: var(--surface-inset); color: var(--ink-soft); font-size: 8px; font-weight: 700; line-height: 1; }
+.team-crest--small { width: 26px; height: 26px; }
+.team-crest--large { width: 34px; height: 34px; font-size: 9px; }
+.team-crest img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 2px; }
 .efficiency-table { min-width: 1390px; }
 .period-splits-table { min-width: 1040px; }
 .recent-shooting-table { min-width: 1440px; }
@@ -677,6 +703,11 @@ table { font-variant-numeric: tabular-nums; }
   .analytics-view { gap: 20px; }
   .forecast-meta { flex-direction: column; gap: 5px; }
   .forecast-error { align-items: flex-start; flex-direction: column; }
+  .standings-chart { gap: 10px; padding: 10px; }
+  .standings-chart__svg { min-width: 760px; }
+  .standings-chart-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .standings-progression-heading { align-items: flex-start; }
+  .standings-progression-heading > span { margin-top: 4px; }
   .team-efficiency-chart-grid, .team-efficiency-detail-grid { grid-template-columns: minmax(0, 1fr); }
   .team-efficiency-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .team-efficiency-chart { padding: 12px; }

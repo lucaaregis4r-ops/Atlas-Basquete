@@ -1,4 +1,4 @@
-import type { AthleteRecord, GameBoxscoreTeam, GameRecord, SeasonDataset, SeasonShots, ShotRecord, TeamRecord } from "../types/data";
+import type { AthleteRecord, GameBoxscoreTeam, GameRecord, NbbForecastDataset, ForecastQuantiles, SeasonDataset, SeasonShots, ShotRecord, TeamRecord } from "../types/data";
 import { getTeamSummary, isFinalScore } from "./scouting";
 
 export type AthleteRateKey = "fg_pct" | "efg_pct" | "ts_pct" | "three_pct" | "free_throw_pct" | "three_attempt_rate" | "free_throw_rate" | "points_per_36";
@@ -174,6 +174,147 @@ export function getTeamExpectations(dataset: SeasonDataset): TeamExpectation[] {
     row.positionChange = row.currentRank - row.projectedRank;
   });
   return rankedCurrent;
+}
+
+export interface TeamRankProgression {
+  team: TeamRecord;
+  currentRank: number;
+  positions: Array<number | null>;
+  coveredGames: number;
+}
+
+interface ProjectedFixture {
+  homeWinProbability: number;
+  pointMargin: number;
+}
+
+function localDateInSaoPaulo(): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function quantileSamples(quantiles: ForecastQuantiles): number[] {
+  const knots: Array<[number, number]> = [
+    [0, quantiles.p10], [0.1, quantiles.p10], [0.5, quantiles.p50],
+    [0.9, quantiles.p90], [1, quantiles.p90],
+  ];
+  const sampleCount = 101;
+  const samples: number[] = [];
+  for (let index = 0; index < sampleCount; index += 1) {
+    const level = (index + 0.5) / sampleCount;
+    for (let knotIndex = 0; knotIndex < knots.length - 1; knotIndex += 1) {
+      const [leftLevel, leftValue] = knots[knotIndex];
+      const [rightLevel, rightValue] = knots[knotIndex + 1];
+      if (level < leftLevel || level > rightLevel) continue;
+      const fraction = (level - leftLevel) / (rightLevel - leftLevel);
+      samples.push(leftValue + fraction * (rightValue - leftValue));
+      break;
+    }
+  }
+  return samples;
+}
+
+function lowerBound(values: number[], target: number): number {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (values[middle] < target) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+function estimateHomeWinProbability(home: ForecastQuantiles, away: ForecastQuantiles): number {
+  const homeScores = quantileSamples(home);
+  const awayScores = quantileSamples(away).sort((a, b) => a - b);
+  if (!homeScores.length || !awayScores.length) return 0.5;
+  let expectedHomeWins = 0;
+  for (const score of homeScores) {
+    const below = lowerBound(awayScores, score - 0.001);
+    const atOrBelow = lowerBound(awayScores, score + 0.001);
+    expectedHomeWins += below + (atOrBelow - below) * 0.5;
+  }
+  return expectedHomeWins / (homeScores.length * awayScores.length);
+}
+
+export function getTeamRankProgression(
+  dataset: SeasonDataset,
+  forecast: NbbForecastDataset | undefined,
+  horizon = 5,
+): TeamRankProgression[] {
+  const expectations = getTeamExpectations(dataset);
+  const boundedHorizon = Math.max(0, Math.floor(horizon));
+  const rows = expectations.map((expectation) => ({
+    team: expectation.team,
+    currentRank: expectation.currentRank,
+    positions: Array<number | null>(boundedHorizon + 1).fill(null),
+    coveredGames: 0,
+    currentWins: expectation.wins,
+    currentGames: expectation.games,
+    currentPointDiff: expectation.pointsFor - expectation.pointsAgainst,
+    fixtures: [] as ProjectedFixture[],
+  }));
+  for (const row of rows) row.positions[0] = row.currentRank;
+
+  if (dataset.competition_id !== "nbb" || !forecast || forecast.season_id !== dataset.season_id || boundedHorizon === 0) {
+    return rows.map(({ team, currentRank, positions, coveredGames }) => ({ team, currentRank, positions, coveredGames }));
+  }
+
+  const forecastsByGame = new Map(forecast.games.map((game) => [game.game_id, game]));
+  const teamRows = new Map(rows.map((row) => [row.team.id, row]));
+  const blockedTeams = new Set<string>();
+  const today = localDateInSaoPaulo();
+  const upcoming = dataset.games
+    .filter((game) => game.status === "scheduled" && game.date && game.date >= today)
+    .sort((left, right) => (left.date ?? "").localeCompare(right.date ?? "") ||
+      (left.scheduled_time ?? "").localeCompare(right.scheduled_time ?? "") || left.id.localeCompare(right.id));
+
+  for (const game of upcoming) {
+    const home = teamRows.get(game.home_team_id);
+    const away = teamRows.get(game.away_team_id);
+    if (!home || !away) continue;
+    const needsHome = home.coveredGames < boundedHorizon && !blockedTeams.has(home.team.id);
+    const needsAway = away.coveredGames < boundedHorizon && !blockedTeams.has(away.team.id);
+    if (!needsHome && !needsAway) continue;
+    const predicted = forecastsByGame.get(game.id);
+    if (!predicted || predicted.home_team_id !== game.home_team_id || predicted.away_team_id !== game.away_team_id) {
+      if (needsHome) blockedTeams.add(home.team.id);
+      if (needsAway) blockedTeams.add(away.team.id);
+      continue;
+    }
+    const homeWinProbability = estimateHomeWinProbability(predicted.home_points, predicted.away_points);
+    if (needsHome) home.fixtures.push({
+      homeWinProbability,
+      pointMargin: predicted.home_points.p50 - predicted.away_points.p50,
+    });
+    if (needsAway) away.fixtures.push({
+      homeWinProbability: 1 - homeWinProbability,
+      pointMargin: predicted.away_points.p50 - predicted.home_points.p50,
+    });
+    if (needsHome) home.coveredGames += 1;
+    if (needsAway) away.coveredGames += 1;
+  }
+
+  for (let step = 1; step <= boundedHorizon; step += 1) {
+    // A checkpoint is a league-wide classification; stop at the first step
+    // where any team lacks one of its forecasted games.
+    if (rows.some((row) => row.fixtures.length < step)) break;
+    const projected = rows.map((row) => {
+      const fixtures = row.fixtures.slice(0, step);
+      const wins = row.currentWins + fixtures.reduce((sum, fixture) => sum + fixture.homeWinProbability, 0);
+      const games = row.currentGames + step;
+      const pointDiff = row.currentPointDiff + fixtures.reduce((sum, fixture) => sum + fixture.pointMargin, 0);
+      return { row, wins, games, winPct: games ? wins / games : 0, pointDiff };
+    }).sort((left, right) => right.winPct - left.winPct || right.wins - left.wins ||
+      right.pointDiff - left.pointDiff || left.row.team.name.localeCompare(right.row.team.name, "pt-BR"));
+    projected.forEach(({ row }, index) => { row.positions[step] = index + 1; });
+  }
+
+  return rows.map(({ team, currentRank, positions, coveredGames }) => ({ team, currentRank, positions, coveredGames }));
 }
 
 interface TeamScoringProfile {

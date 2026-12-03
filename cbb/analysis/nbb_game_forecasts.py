@@ -1,7 +1,7 @@
 """Build static NBB matchup forecasts from verified LNB game results."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 import math
 from pathlib import Path
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 MODEL_ID = "amazon/chronos-2"
-FORECAST_WINDOW_DAYS = 14
+FORECAST_GAMES_PER_TEAM = 5
 MIN_HISTORY_GAMES = 4
 LOCAL_TIMEZONE = ZoneInfo("America/Sao_Paulo")
 FORECAST_PATH = SITE_DATA_DIR / "forecasts" / "nbb.json"
@@ -266,24 +266,37 @@ def build_nbb_forecasts(
     generation_time = _parse_generated_at(generated_at)
     generated = generation_time.isoformat(timespec="seconds").replace("+00:00", "Z")
     start_day = generation_time.astimezone(LOCAL_TIMEZONE).date()
-    final_day = start_day + timedelta(days=FORECAST_WINDOW_DAYS)
 
     nbb_games = [
         game for game in snapshot.get("games", [])
         if isinstance(game, dict) and str(game.get("competition", "NBB")).upper() == "NBB"
     ]
     season_id = _current_nbb_season(nbb_games, start_day.isoformat())
-    scheduled = []
+    scheduled_candidates = []
     if season_id:
-        scheduled = sorted(
+        scheduled_candidates = sorted(
             [game for game in nbb_games
              if game.get("status") == "scheduled"
              and _season(game) == season_id
              and game.get("date")
-             and start_day.isoformat() <= str(game["date"]) <= final_day.isoformat()
-             and isinstance(game.get("teams"), list) and len(game["teams"]) == 2],
+             and str(game["date"]) >= start_day.isoformat()
+             and isinstance(game.get("teams"), list) and len(game["teams"]) == 2
+             and all(name is not None and str(name).strip() for name in game["teams"])],
             key=lambda game: (str(game["date"]), str(game.get("scheduled_time") or ""), str(game.get("id", ""))),
         )
+
+    future_by_team: dict[str, list[dict[str, Any]]] = {}
+    for game in scheduled_candidates:
+        for name in game["teams"]:
+            team_id = _team_id(str(name).strip(), "nbb")
+            future_by_team.setdefault(team_id, []).append(game)
+    cutoff_dates = [
+        str(team_games[min(FORECAST_GAMES_PER_TEAM, len(team_games)) - 1]["date"])
+        for team_games in future_by_team.values()
+        if team_games
+    ]
+    final_day = max(cutoff_dates, default=start_day.isoformat())
+    scheduled = [game for game in scheduled_candidates if str(game["date"]) <= final_day]
 
     histories: dict[str, list[dict[str, Any]]] = {}
     home_margins: list[int] = []
@@ -395,7 +408,7 @@ def build_nbb_forecasts(
         "score_quantile_method": SCORE_QUANTILE_METHOD,
         "generated_at": generated,
         "source_updated_at": snapshot.get("updated_at"),
-        "forecast_window_days": FORECAST_WINDOW_DAYS,
+        "forecast_window_days": max(1, (datetime.strptime(final_day, "%Y-%m-%d").date() - start_day).days),
         "min_history_games": MIN_HISTORY_GAMES,
         "home_advantage_points": round(home_advantage, 4),
         "games": forecasts_for_games,

@@ -1,7 +1,9 @@
 import { Activity, CalendarDays, RefreshCw, ShieldAlert, TrendingUp, UserRound } from "lucide-react";
 import { useMemo } from "react";
-import { getAthletesToWatch, getDefensiveVulnerabilities, getUpcomingGameProjections, getTeamExpectations } from "../lib/analytics";
-import type { GameProjection } from "../lib/analytics";
+import { getAthletesToWatch, getDefensiveVulnerabilities, getUpcomingGameProjections, getTeamExpectations, getTeamRankProgression } from "../lib/analytics";
+import type { GameProjection, TeamRankProgression } from "../lib/analytics";
+import { StandingsProgressionChart } from "../components/StandingsProgressionChart";
+import { TeamCrest } from "../components/TeamCrest";
 import { formatDate, formatNumber } from "../lib/scouting";
 import type { ForecastQuantiles, NbbForecastDataset, NbbGameForecast, SeasonDataset } from "../types/data";
 
@@ -52,8 +54,24 @@ function staleForecast(forecast: NbbForecastDataset, sourceUpdatedAt: string): b
     (Number.isFinite(source) && source > generated);
 }
 
+function progressionCell(row: TeamRankProgression, step: number) {
+  const position = row.positions[step];
+  if (position === null || position === undefined) return <span className="table-muted" aria-label={`Sem previsão após ${step} jogos`}>—</span>;
+  const previousPosition = row.positions[step - 1] ?? row.currentRank;
+  const movement = previousPosition - position;
+  return (
+    <span className="standings-step-position" aria-label={`${position}º lugar${movement ? `, ${movement > 0 ? `subiu ${movement}` : `caiu ${Math.abs(movement)}`} posições` : ", sem mudança"}`}>
+      <strong>{position}º</strong>
+      {movement !== 0 && <small className={movement > 0 ? "standings-movement--up" : "standings-movement--down"} aria-hidden="true">{movement > 0 ? `↑${movement}` : `↓${Math.abs(movement)}`}</small>}
+    </span>
+  );
+}
+
 export function PredictionsView({ dataset, teamId, nbbForecast, forecastLoading, forecastError, onRetryForecast }: PredictionsViewProps) {
   const expectations = useMemo(() => getTeamExpectations(dataset), [dataset]);
+  const rankProgression = useMemo(() => getTeamRankProgression(dataset, nbbForecast, 5), [dataset, nbbForecast]);
+  const progressionByTeam = useMemo(() => new Map(rankProgression.map((row) => [row.team.id, row])), [rankProgression]);
+  const sharedProgressionSteps = rankProgression.length ? Math.min(5, ...rankProgression.map((row) => row.coveredGames)) : 0;
   const allProjections = useMemo(() => getUpcomingGameProjections(dataset), [dataset]);
   const vulnerabilities = useMemo(() => getDefensiveVulnerabilities(dataset, teamId || undefined), [dataset, teamId]);
   const athletes = useMemo(() => getAthletesToWatch(dataset, teamId || undefined), [dataset, teamId]);
@@ -100,32 +118,54 @@ export function PredictionsView({ dataset, teamId, nbbForecast, forecastLoading,
           </p>
         </div>
         <div className="standings-method-note">
-          Posição atual por campanha, aproveitamento e confronto direto. A projeção estende o ritmo de pontos aos 34 jogos da fase regular; é uma estimativa, não a classificação oficial.
+          A ordem mostra a classificação observada, calculada por campanha e critérios de desempate disponíveis. As colunas +1 a +5 e o gráfico projetam a posição após cada equipe disputar seus próximos jogos; a projeção de campanha também estima o fim da fase regular de 34 jogos. Nenhuma projeção substitui a classificação oficial.
+        </div>
+        <div className={`forecast-meta${forecastIsOld ? " forecast-meta--stale" : ""}`}>
+          {nbbForecast && !forecastSeasonMismatch ? <>
+            <span><strong>{nbbForecast.model_id}</strong> · pacote gerado em {formatTimestamp(nbbForecast.generated_at)}</span>
+            <span>Progressão com cobertura comum: {sharedProgressionSteps}/5 próximos jogos por equipe</span>
+            <span>{nbbForecast.games.length} jogos previstos · fonte de calendário atualizada em {formatTimestamp(nbbForecast.source_updated_at ?? dataset.updated_at)}</span>
+            {forecastIsOld && <span className="forecast-meta__warning">O pacote está desatualizado em relação aos dados observados; checkpoints sem previsão ficam vazios.</span>}
+          </> : <span className="forecast-meta__warning">{forecastLoading ? "Carregando pacote Chronos-2…" : forecastSeasonMismatch ? `Pacote Chronos-2 da temporada ${nbbForecast?.season_id ?? "não identificada"}; sem progressão para ${dataset.season_id}.` : "Pacote Chronos-2 indisponível; as posições após a classificação atual ficam sem previsão."}</span>}
         </div>
         <div className="table-scroll analytics-table-scroll" role="region" aria-label="Classificação atual e posição projetada das equipes da NBB" tabIndex={0}>
           <table className="scouting-table analytics-table standings-table">
             <thead><tr>
               <th scope="col">Pos. atual</th><th scope="col">Equipe</th><th scope="col">J</th>
-              <th scope="col">Campanha</th><th scope="col">AP%</th><th scope="col">Projeção V–D</th>
-              <th scope="col">Pos. projetada</th><th scope="col">Variação</th>
+              <th scope="col">Campanha</th><th scope="col">AP%</th><th scope="col">Projeção 34j V–D</th>
+              <th scope="col">Pos. em +1</th><th scope="col">Pos. em +2</th><th scope="col">Pos. em +3</th>
+              <th scope="col">Pos. em +4</th><th scope="col">Pos. em +5</th><th scope="col">Pos. final*</th><th scope="col">Variação*</th>
             </tr></thead>
-            <tbody>{expectations.map((row) => (
+            <tbody>{expectations.map((row) => {
+              const progression = progressionByTeam.get(row.team.id);
+              return (
               <tr key={row.team.id} className={row.team.id === teamId ? "is-selected" : ""}>
                 <td className="standings-rank">{row.currentRank}º</td>
-                <th scope="row"><span className="team-name-cell">{row.team.id === teamId && <span className="team-marker team-marker--primary" aria-hidden="true" />}{row.team.name}</span></th>
+                <th scope="row"><span className="team-name-cell">{row.team.id === teamId && <span className="team-marker team-marker--primary" aria-hidden="true" />}<TeamCrest team={row.team} />{row.team.name}</span></th>
                 <td>{row.games}</td>
                 <td>{row.wins}–{row.losses}</td>
                 <td>{percent(row.games ? row.wins / row.games : 0)}</td>
                 <td>{formatNumber(row.projectedWins, 1)}–{formatNumber(row.projectedLosses, 1)}</td>
+                {[1, 2, 3, 4, 5].map((step) => <td key={step}>{progression ? progressionCell(progression, step) : <span className="table-muted">—</span>}</td>)}
                 <td>{row.projectedRank}º</td>
                 <td className={row.positionChange > 0 ? "standings-movement standings-movement--up" : row.positionChange < 0 ? "standings-movement standings-movement--down" : "standings-movement"}>
                   {row.positionChange > 0 ? `↑ ${row.positionChange}` : row.positionChange < 0 ? `↓ ${Math.abs(row.positionChange)}` : "—"}
                 </td>
               </tr>
-            ))}</tbody>
+              );
+            })}</tbody>
           </table>
           {!expectations.length && <p className="table-empty">A classificação aparecerá quando houver resultados da NBB registrados.</p>}
         </div>
+        <p className="standings-step-note">+1 a +5 significam jogos futuros individuais de cada equipe, em ordem cronológica. Setas mostram a mudança desde a coluna anterior. *Posição final e variação usam a campanha estimada até o 34º jogo.</p>
+        <div className="standings-progression-heading">
+          <div>
+            <h3>Evolução esperada da classificação</h3>
+            <p>Uma linha por equipe; 1º lugar no topo. Selecione uma equipe no filtro para destacá-la.</p>
+          </div>
+          <span>{rankProgression.length} equipes</span>
+        </div>
+        <StandingsProgressionChart rows={rankProgression} selectedTeamId={teamId} />
       </section>}
 
       {leader ? (

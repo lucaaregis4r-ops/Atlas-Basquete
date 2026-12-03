@@ -59,19 +59,19 @@ jobs:
           fi
 
       - name: Cache Chronos-2 model
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || (github.event_name == 'push' && steps.restore_forecast.outputs.has_previous_forecast != 'true') }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || github.event_name == 'push' }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface/hub
           key: chronos-2-${{ runner.os }}-amazon-chronos-2-v1
 
       - name: Install Chronos-2 forecast dependencies
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || (github.event_name == 'push' && steps.restore_forecast.outputs.has_previous_forecast != 'true') }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || github.event_name == 'push' }}
         continue-on-error: true
         run: python -m pip install -e '.[forecast]'
 
       - name: Generate daily NBB forecasts
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || (github.event_name == 'push' && steps.restore_forecast.outputs.has_previous_forecast != 'true') }}
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '0 0 * * *' || github.event_name == 'push' }}
         continue-on-error: true
         run: python -m cbb forecast-nbb
 
@@ -100,7 +100,7 @@ jobs:
           touch .nojekyll docs/.nojekyll
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add -- .nojekyll index.html assets data docs/.nojekyll docs/index.html docs/assets docs/data docs/exports/nbb_observed.json docs/exports/cbi_observed.json
+          git add -- .nojekyll index.html assets data team-logos docs/.nojekyll docs/index.html docs/assets docs/data docs/team-logos docs/exports/nbb_observed.json docs/exports/cbi_observed.json
           if git diff --staged --quiet; then
             echo "Published files and observed snapshots are unchanged"
           else
